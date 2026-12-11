@@ -73,10 +73,12 @@ pub unsafe extern "C" fn senkey_string_free(ptr: *mut c_char) {
 
 #[no_mangle]
 pub extern "C" fn senkey_default_config_json() -> *mut c_char {
-    catch_unwind(|| match serde_json::to_string_pretty(&SenKeyConfig::default()) {
-        Ok(json) => alloc_cstring(&json),
-        Err(_) => ptr::null_mut(),
-    })
+    catch_unwind(
+        || match serde_json::to_string_pretty(&SenKeyConfig::default()) {
+            Ok(json) => alloc_cstring(&json),
+            Err(_) => ptr::null_mut(),
+        },
+    )
     .unwrap_or(ptr::null_mut())
 }
 
@@ -87,7 +89,9 @@ pub unsafe extern "C" fn senkey_config_load_json(path_utf8: *const c_char) -> *m
     catch_unwind(AssertUnwindSafe(|| {
         // SAFETY: `path_utf8` validity checked inside `read_cstr`.
         let cfg = match unsafe { read_cstr(path_utf8) } {
-            Some(p) if !p.is_empty() => SenKeyConfig::load_or_default(Path::new(p)).unwrap_or_default(),
+            Some(p) if !p.is_empty() => {
+                SenKeyConfig::load_or_default(Path::new(p)).unwrap_or_default()
+            }
             _ => SenKeyConfig::default(),
         };
         match serde_json::to_string(&cfg) {

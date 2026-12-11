@@ -11,7 +11,9 @@ use std::collections::HashMap;
 
 use senkey_engine::{InputMethod, OutputEncoding, SenKeyEngine};
 use senkey_gaming::{GamingDecision, ModifierState, SmartGamingEngine, TextInputContext};
-use senkey_settings::config::{InputMethodConfig, OutputEncodingConfig, SenKeyConfig, ToneStyleConfig};
+use senkey_settings::config::{
+    InputMethodConfig, OutputEncodingConfig, SenKeyConfig, ToneStyleConfig,
+};
 
 /// Virtual-key codes handled explicitly by the TSF session layer.
 pub const VK_BACK: u16 = 0x08;
@@ -119,7 +121,8 @@ impl Default for TsfSessionController {
 impl TsfSessionController {
     pub fn new(config: SenKeyConfig) -> Self {
         let viet_enabled = config.input.viet_enabled_by_default;
-        let gaming = SmartGamingEngine::with_profiles(config.gaming.enabled, config.gaming.profiles.clone());
+        let gaming =
+            SmartGamingEngine::with_profiles(config.gaming.enabled, config.gaming.profiles.clone());
 
         Self {
             config,
@@ -227,7 +230,10 @@ impl TsfSessionController {
 
         // Ctrl, Alt, or Win combinations always commit active composition (if any)
         // and pass through natively so Undo/Redo, shortcuts, and menu accelerators work.
-        if ev.modifiers.ctrl || ev.modifiers.alt || ev.modifiers.win || is_non_shift_modifier_vk(ev.vk)
+        if ev.modifiers.ctrl
+            || ev.modifiers.alt
+            || ev.modifiers.win
+            || is_non_shift_modifier_vk(ev.vk)
         {
             return self.commit_and_passthrough_if_active(context_id);
         }
@@ -600,7 +606,10 @@ mod tests {
             caps_lock: false,
             context: TextInputContext::Unknown,
         };
-        assert_eq!(ctrl.handle_key_down(99, w_unknown), KeyDisposition::PassThrough);
+        assert_eq!(
+            ctrl.handle_key_down(99, w_unknown),
+            KeyDisposition::PassThrough
+        );
         ctrl.on_key_up(0x57);
 
         // Editable chat box first press allowed, repeat hold switches immediately to PassThrough

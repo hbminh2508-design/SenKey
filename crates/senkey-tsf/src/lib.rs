@@ -29,7 +29,7 @@ mod win_exports {
     };
     use windows::Win32::System::Com::IClassFactory;
     use windows::Win32::System::LibraryLoader::DisableThreadLibraryCalls;
-    use windows_core::{ComObject, GUID, HRESULT, Interface, BOOL};
+    use windows_core::{ComObject, Interface, BOOL, GUID, HRESULT};
 
     use crate::factory::{dll_can_unload, set_dll_hmodule, SenKeyClassFactory};
     use crate::guids::CLSID_SENKEY_TIP;
@@ -76,7 +76,8 @@ mod win_exports {
                 if *rclsid != CLSID_SENKEY_TIP {
                     return CLASS_E_CLASSNOTAVAILABLE;
                 }
-                let factory: IClassFactory = ComObject::new(SenKeyClassFactory::new()).into_interface();
+                let factory: IClassFactory =
+                    ComObject::new(SenKeyClassFactory::new()).into_interface();
                 factory.query(riid, ppv)
             }
         });

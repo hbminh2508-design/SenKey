@@ -224,7 +224,10 @@ impl SenKeyConfig {
             return PathBuf::from(xdg).join("senkey").join("config.toml");
         }
         if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join(".config").join("senkey").join("config.toml");
+            return PathBuf::from(home)
+                .join(".config")
+                .join("senkey")
+                .join("config.toml");
         }
         PathBuf::from("senkey_config.toml")
     }

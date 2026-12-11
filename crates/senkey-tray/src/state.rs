@@ -118,7 +118,10 @@ mod tests {
         init.save_atomic(&cfg_path).unwrap();
 
         let mut state = TrayRuntimeState::new(Some(cfg_path.clone()), init);
-        assert_eq!(state.handle_ipc_request(IpcRequest::Ping), IpcResponse::Pong);
+        assert_eq!(
+            state.handle_ipc_request(IpcRequest::Ping),
+            IpcResponse::Pong
+        );
 
         match state.handle_ipc_request(IpcRequest::ToggleVietMode) {
             IpcResponse::Status(snap) => assert!(!snap.viet_enabled),
@@ -136,10 +139,16 @@ mod tests {
         let mut modified = SenKeyConfig::default();
         modified.input.method = InputMethodConfig::Vni;
         modified.save_atomic(&cfg_path).unwrap();
-        assert_eq!(state.handle_ipc_request(IpcRequest::ReloadConfig), IpcResponse::Ack);
+        assert_eq!(
+            state.handle_ipc_request(IpcRequest::ReloadConfig),
+            IpcResponse::Ack
+        );
         assert_eq!(state.status_snapshot().input_method, "VNI");
 
-        assert_eq!(state.handle_ipc_request(IpcRequest::Shutdown), IpcResponse::Ack);
+        assert_eq!(
+            state.handle_ipc_request(IpcRequest::Shutdown),
+            IpcResponse::Ack
+        );
         assert!(state.should_quit);
         let _ = std::fs::remove_dir_all(&dir);
     }

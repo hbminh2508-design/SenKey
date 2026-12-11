@@ -67,10 +67,8 @@ pub fn set_autostart(enabled: bool, exe_path: &Path) -> Result<(), AutostartErro
             if rc != ERROR_SUCCESS {
                 return Err(AutostartError::Registry(format!("RegCreateKeyExW: {rc:?}")));
             }
-            let bytes = std::slice::from_raw_parts(
-                cmd_utf16.as_ptr() as *const u8,
-                cmd_utf16.len() * 2,
-            );
+            let bytes =
+                std::slice::from_raw_parts(cmd_utf16.as_ptr() as *const u8, cmd_utf16.len() * 2);
             let wr = RegSetValueExW(
                 hkey,
                 windows::core::PCWSTR(value_name.as_ptr()),

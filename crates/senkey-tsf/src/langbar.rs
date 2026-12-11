@@ -15,7 +15,7 @@ use windows::Win32::UI::TextServices::{
     TF_LBI_STYLE_BTN_BUTTON, TF_LBI_STYLE_SHOWNINTRAY, TF_LBI_TEXT, TF_LBI_TOOLTIP,
 };
 use windows::Win32::UI::WindowsAndMessaging::HICON;
-use windows_core::{implement, BSTR, GUID, Interface, Ref, Result, BOOL};
+use windows_core::{implement, Interface, Ref, Result, BOOL, BSTR, GUID};
 
 use crate::guids::{CLSID_SENKEY_TIP, GUID_SENKEY_LANGBAR_ITEM};
 use crate::session::TsfSessionController;
@@ -95,12 +95,7 @@ impl ITfLangBarItem_Impl for SenKeyLangBarButton_Impl {
 }
 
 impl ITfLangBarItemButton_Impl for SenKeyLangBarButton_Impl {
-    fn OnClick(
-        &self,
-        _click: TfLBIClick,
-        _pt: &POINT,
-        _prcarea: *const RECT,
-    ) -> Result<()> {
+    fn OnClick(&self, _click: TfLBIClick, _pt: &POINT, _prcarea: *const RECT) -> Result<()> {
         if let Ok(mut guard) = self.controller.lock() {
             guard.toggle_viet_enabled();
         }
@@ -130,11 +125,7 @@ impl ITfLangBarItemButton_Impl for SenKeyLangBarButton_Impl {
 }
 
 impl ITfSource_Impl for SenKeyLangBarButton_Impl {
-    fn AdviseSink(
-        &self,
-        riid: *const GUID,
-        punk: Ref<'_, windows_core::IUnknown>,
-    ) -> Result<u32> {
+    fn AdviseSink(&self, riid: *const GUID, punk: Ref<'_, windows_core::IUnknown>) -> Result<u32> {
         if riid.is_null() {
             return Err(windows_core::Error::from_hresult(E_INVALIDARG));
         }

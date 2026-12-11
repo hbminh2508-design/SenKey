@@ -1,0 +1,26 @@
+[package]
+name = "senkey-benchmarks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Criterion benchmarks comparing SenKey Rust crates against unmodified C++ X-UniKey and UVConverter"
+
+[dependencies]
+senkey-engine.workspace = true
+senkey-converter.workspace = true
+senkey-cpp-ref.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "engine_vs_cpp"
+harness = false
+
+[[bench]]
+name = "converter_vs_cpp"
+harness = false
+
+[lints]
+workspace = true

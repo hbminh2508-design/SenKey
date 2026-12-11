@@ -12,19 +12,18 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HINSTANCE, HWND, LPARAM, LRESULT, POINT,
+    CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HINSTANCE, HWND, LPARAM, LRESULT, POINT,
     WPARAM,
 };
+use windows::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
 use windows::Win32::System::LibraryLoader::{
-    GetModuleFileNameW, GetModuleHandleW, SetDefaultDllDirectories,
-    LOAD_LIBRARY_SEARCH_SYSTEM32,
+    GetModuleFileNameW, GetModuleHandleW, SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32,
 };
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE,
     PIPE_WAIT,
 };
 use windows::Win32::System::Threading::CreateMutexW;
-use windows::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT,
 };
@@ -118,9 +117,10 @@ fn launch_winui_settings() {
     let len = unsafe { GetModuleFileNameW(None, &mut exe_buf) } as usize;
     let target = if len > 0 && len < exe_buf.len() {
         let self_path = PathBuf::from(String::from_utf16_lossy(&exe_buf[..len]));
-        self_path
-            .parent()
-            .map_or_else(|| PathBuf::from("SenKey.WinUI.exe"), |p| p.join("SenKey.WinUI.exe"))
+        self_path.parent().map_or_else(
+            || PathBuf::from("SenKey.WinUI.exe"),
+            |p| p.join("SenKey.WinUI.exe"),
+        )
     } else {
         PathBuf::from("SenKey.WinUI.exe")
     };
@@ -155,14 +155,26 @@ unsafe fn show_context_menu(hwnd: HWND, state: &TrayRuntimeState) {
         };
 
         let items = [
-            (mode_flag, IDM_TOGGLE_MODE, to_wide_nul("Vietnamese Mode (VIE)")),
+            (
+                mode_flag,
+                IDM_TOGGLE_MODE,
+                to_wide_nul("Vietnamese Mode (VIE)"),
+            ),
             (MF_SEPARATOR, 0, to_wide_nul("")),
             (telex_flag, IDM_IM_TELEX, to_wide_nul("Telex")),
             (vni_flag, IDM_IM_VNI, to_wide_nul("VNI")),
             (st_flag, IDM_IM_SIMPLE_TELEX, to_wide_nul("Simple Telex")),
             (MF_SEPARATOR, 0, to_wide_nul("")),
-            (MF_STRING, IDM_OPEN_SETTINGS, to_wide_nul("Settings (SenKey WinUI)...")),
-            (MF_STRING, IDM_RELOAD_CONFIG, to_wide_nul("Reload Configuration")),
+            (
+                MF_STRING,
+                IDM_OPEN_SETTINGS,
+                to_wide_nul("Settings (SenKey WinUI)..."),
+            ),
+            (
+                MF_STRING,
+                IDM_RELOAD_CONFIG,
+                to_wide_nul("Reload Configuration"),
+            ),
             (MF_SEPARATOR, 0, to_wide_nul("")),
             (MF_STRING, IDM_EXIT, to_wide_nul("Exit SenKey Tray")),
         ];
@@ -178,7 +190,15 @@ unsafe fn show_context_menu(hwnd: HWND, state: &TrayRuntimeState) {
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
         let _ = SetForegroundWindow(hwnd);
-        let _ = TrackPopupMenu(menu, TPM_LEFTALIGN | TPM_BOTTOMALIGN, pt.x, pt.y, None, hwnd, None);
+        let _ = TrackPopupMenu(
+            menu,
+            TPM_LEFTALIGN | TPM_BOTTOMALIGN,
+            pt.x,
+            pt.y,
+            None,
+            hwnd,
+            None,
+        );
         let _ = DestroyMenu(menu);
     }
 }
@@ -386,8 +406,7 @@ pub fn run(state: Arc<Mutex<TrayRuntimeState>>) -> i32 {
 
     let mutex_name = to_wide_nul(r"Local\SenKeyTrayMutex_v1");
     // SAFETY: Named mutex guards against duplicate tray instances.
-    let mutex_handle =
-        unsafe { CreateMutexW(None, true, PCWSTR::from_raw(mutex_name.as_ptr())) };
+    let mutex_handle = unsafe { CreateMutexW(None, true, PCWSTR::from_raw(mutex_name.as_ptr())) };
     let Ok(mutex) = mutex_handle else {
         return 1;
     };

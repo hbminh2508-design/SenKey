@@ -57,8 +57,8 @@ impl Drop for SenKeyTextService {
 
 impl SenKeyTextService {
     pub fn new() -> Self {
-        let cfg = SenKeyConfig::load_or_default(&SenKeyConfig::default_config_path())
-            .unwrap_or_default();
+        let cfg =
+            SenKeyConfig::load_or_default(&SenKeyConfig::default_config_path()).unwrap_or_default();
         Self {
             thread_mgr: RefCell::new(None),
             client_id: RefCell::new(TF_INVALID_EDIT_COOKIE),
@@ -133,7 +133,13 @@ impl SenKeyTextService {
             let translated = unsafe {
                 if GetKeyboardState(&mut key_state).is_ok() {
                     // Preserve `wflags = 0` so ToUnicode translates dead/ASCII keys without shifting thread layout.
-                    ToUnicode(u32::from(vk), scan_code, Some(&key_state), &mut out_utf16, 0)
+                    ToUnicode(
+                        u32::from(vk),
+                        scan_code,
+                        Some(&key_state),
+                        &mut out_utf16,
+                        0,
+                    )
                 } else {
                     0
                 }
@@ -159,7 +165,6 @@ impl SenKeyTextService {
             context: Self::detect_context_type(pic),
         }
     }
-
 }
 
 impl SenKeyTextService_Impl {
@@ -284,8 +289,9 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
                     && ev.vk != crate::session::VK_SHIFT
                 {
                     if ev.vk == crate::session::VK_BACK {
-                        let has_comp =
-                            !ctrl.active_composition(SenKeyTextService::context_key(ctx)).is_empty();
+                        let has_comp = !ctrl
+                            .active_composition(SenKeyTextService::context_key(ctx))
+                            .is_empty();
                         return Ok(has_comp.into());
                     }
                     if ev.unicode_char.is_some() && !ev.is_repeat {
@@ -306,12 +312,7 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
         Ok(false.into())
     }
 
-    fn OnKeyDown(
-        &self,
-        pic: Ref<'_, ITfContext>,
-        wparam: WPARAM,
-        lparam: LPARAM,
-    ) -> Result<BOOL> {
+    fn OnKeyDown(&self, pic: Ref<'_, ITfContext>, wparam: WPARAM, lparam: LPARAM) -> Result<BOOL> {
         let Some(ctx) = pic.as_ref() else {
             return Ok(false.into());
         };
@@ -335,7 +336,8 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
                     SenKeyEditSession::new(ctx.clone(), comp_sink, comp_slot, action).into();
                 // SAFETY: Requesting synchronous read-write edit session on active context `ctx`.
                 unsafe {
-                    let _ = ctx.RequestEditSession(tid, &edit_session, TF_ES_SYNC | TF_ES_READWRITE);
+                    let _ =
+                        ctx.RequestEditSession(tid, &edit_session, TF_ES_SYNC | TF_ES_READWRITE);
                 }
             }
         }
@@ -351,7 +353,11 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
         Ok(false.into())
     }
 
-    fn OnPreservedKey(&self, _pic: Ref<'_, ITfContext>, _rguid: *const windows_core::GUID) -> Result<BOOL> {
+    fn OnPreservedKey(
+        &self,
+        _pic: Ref<'_, ITfContext>,
+        _rguid: *const windows_core::GUID,
+    ) -> Result<BOOL> {
         Ok(false.into())
     }
 }

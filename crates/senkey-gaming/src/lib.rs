@@ -282,7 +282,9 @@ impl SmartGamingEngine {
     }
 
     pub fn active_profile(&self, process_name: &str) -> Option<&GameProfile> {
-        self.profiles.iter().find(|p| p.matches_process(process_name))
+        self.profiles
+            .iter()
+            .find(|p| p.matches_process(process_name))
     }
 
     pub fn on_focus_changed(&mut self, process_name: &str) {
@@ -512,7 +514,14 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            g.evaluate_key_down("notepad.exe", 0x43, false, ctrl, TextInputContext::EditableIme, true),
+            g.evaluate_key_down(
+                "notepad.exe",
+                0x43,
+                false,
+                ctrl,
+                TextInputContext::EditableIme,
+                true
+            ),
             GamingDecision::PassthroughRaw
         );
     }

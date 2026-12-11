@@ -88,7 +88,10 @@ pub fn std_remove_tone(ch: u32) -> u32 {
 }
 
 fn is_ascii_vowel(ch: u8) -> bool {
-    matches!(ch.to_ascii_lowercase(), b'a' | b'e' | b'i' | b'o' | b'u' | b'y')
+    matches!(
+        ch.to_ascii_lowercase(),
+        b'a' | b'e' | b'i' | b'o' | b'u' | b'y'
+    )
 }
 
 #[derive(Debug, Clone)]
@@ -144,15 +147,7 @@ struct PatternList {
 
 impl PatternList {
     fn viqr_escapes() -> Self {
-        const PATTERNS: [&[u8]; 7] = [
-            b"/",
-            b"@",
-            b"mailto:",
-            b"email:",
-            b"news:",
-            b"www",
-            b"ftp",
-        ];
+        const PATTERNS: [&[u8]; 7] = [b"/", b"@", b"mailto:", b"email:", b"news:", b"www", b"ftp"];
         Self {
             states: PATTERNS.into_iter().map(PatternState::new).collect(),
         }
@@ -522,11 +517,10 @@ impl UnicodeUtf8Codec {
             return Some(INVALID_STD_CHAR);
         };
 
-        Some(
-            self.map
-                .get(&uni_ch)
-                .map_or_else(|| u32::from(uni_ch), |&idx| VN_STD_CHAR_OFFSET + u32::from(idx)),
-        )
+        Some(self.map.get(&uni_ch).map_or_else(
+            || u32::from(uni_ch),
+            |&idx| VN_STD_CHAR_OFFSET + u32::from(idx),
+        ))
     }
 
     fn put_char(out: &mut Vec<u8>, std_char: u32) {
@@ -656,11 +650,10 @@ impl NcrCodec {
                 }
             }
         }
-        Some(
-            self.map
-                .get(&uni_ch)
-                .map_or_else(|| u32::from(uni_ch), |&idx| VN_STD_CHAR_OFFSET + u32::from(idx)),
-        )
+        Some(self.map.get(&uni_ch).map_or_else(
+            || u32::from(uni_ch),
+            |&idx| VN_STD_CHAR_OFFSET + u32::from(idx),
+        ))
     }
 
     fn put_char(&self, out: &mut Vec<u8>, std_char: u32) {
@@ -714,11 +707,10 @@ impl UnicodeCStringCodec {
             }
             uni_ch = code;
         }
-        Some(
-            self.map
-                .get(&uni_ch)
-                .map_or_else(|| u32::from(uni_ch), |&idx| VN_STD_CHAR_OFFSET + u32::from(idx)),
-        )
+        Some(self.map.get(&uni_ch).map_or_else(
+            || u32::from(uni_ch),
+            |&idx| VN_STD_CHAR_OFFSET + u32::from(idx),
+        ))
     }
 
     fn put_char(&mut self, out: &mut Vec<u8>, std_char: u32) {
@@ -860,7 +852,9 @@ impl ViqrCodec {
                         std_char += u32::from(offset);
 
                         if let Some(ch3) = r.peek_u8() {
-                            if index > 10 && self.std_map[ch3 as usize] > 0 && self.std_map[ch3 as usize] <= 10
+                            if index > 10
+                                && self.std_map[ch3 as usize] > 0
+                                && self.std_map[ch3 as usize] <= 10
                             {
                                 r.next_u8();
                                 std_char += u32::from(self.std_map[ch3 as usize]);

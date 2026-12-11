@@ -5,9 +5,7 @@
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use senkey_converter::{charset_to_utf8, utf8_to_charset, Charset, ConvertOptions};
-    use senkey_engine::{
-        simulate_typing, CustomKeyMap, InputMethod, OutputEncoding, SenKeyEngine,
-    };
+    use senkey_engine::{simulate_typing, CustomKeyMap, InputMethod, OutputEncoding, SenKeyEngine};
     use senkey_gaming::{
         GamingDecision, GamingPolicy, ModifierState, SmartGamingEngine, TextInputContext,
     };
@@ -23,10 +21,7 @@ mod tests {
         eng.options.macro_enabled = true;
         let loaded = eng.macros.load_unikey_text(&lines);
         assert_eq!(loaded, 5000);
-        assert_eq!(
-            simulate_typing(&mut eng, "mk4999 "),
-            "Mục gõ tắt số 4999 "
-        );
+        assert_eq!(simulate_typing(&mut eng, "mk4999 "), "Mục gõ tắt số 4999 ");
     }
 
     #[test]
@@ -52,7 +47,10 @@ mod tests {
         eng.reset();
         eng.options.output_encoding = OutputEncoding::UnicodeNfd;
         let nfd = simulate_typing(&mut eng, "Vieejt Nam ");
-        assert_eq!(nfd, "Vie\u{0302}\u{0323}t Nam ".replace("e\u{0302}", "\u{00EA}"));
+        assert_eq!(
+            nfd,
+            "Vie\u{0302}\u{0323}t Nam ".replace("e\u{0302}", "\u{00EA}")
+        );
     }
 
     #[test]
@@ -110,8 +108,18 @@ mod tests {
         cfg.save_atomic(&cfg_path).unwrap();
 
         let reloaded = SenKeyConfig::load_or_default(&cfg_path).unwrap();
-        assert!(!reloaded.get_per_app_preference("code.exe").unwrap().viet_mode);
-        assert!(reloaded.get_per_app_preference("winword.exe").unwrap().viet_mode);
+        assert!(
+            !reloaded
+                .get_per_app_preference("code.exe")
+                .unwrap()
+                .viet_mode
+        );
+        assert!(
+            reloaded
+                .get_per_app_preference("winword.exe")
+                .unwrap()
+                .viet_mode
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -160,7 +168,8 @@ mod tests {
         let mut eng = SenKeyEngine::new();
         eng.options.macro_enabled = true;
         eng.macros.smart_case = true;
-        eng.macros.insert("chxhcnvn", "cộng hòa xã hội chủ nghĩa việt nam");
+        eng.macros
+            .insert("chxhcnvn", "cộng hòa xã hội chủ nghĩa việt nam");
         assert_eq!(
             simulate_typing(&mut eng, "Chxhcnvn "),
             "Cộng hòa xã hội chủ nghĩa việt nam "
@@ -310,7 +319,10 @@ mod tests {
                     context: TextInputContext::EditableIme,
                 },
             );
-            assert!(matches!(disp, KeyDisposition::Apply(CompositionAction::Update(_))));
+            assert!(matches!(
+                disp,
+                KeyDisposition::Apply(CompositionAction::Update(_))
+            ));
         }
         assert_eq!(tsf.active_composition(7), "tiê");
 

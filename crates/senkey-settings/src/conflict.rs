@@ -30,7 +30,10 @@ const KNOWN_LEGACY_PROCESSES: &[(&str, &str)] = &[
     ("gotiengviet.exe", "GoTiengViet hook IME"),
 ];
 
-pub fn analyze_conflicts(running_processes: &[&str], preload_klids: &[&str]) -> Vec<ConflictReport> {
+pub fn analyze_conflicts(
+    running_processes: &[&str],
+    preload_klids: &[&str],
+) -> Vec<ConflictReport> {
     let mut out = Vec::new();
     for proc_name in running_processes {
         let base = proc_name
@@ -44,7 +47,9 @@ pub fn analyze_conflicts(running_processes: &[&str], preload_klids: &[&str]) -> 
                 kind: ConflictKind::LegacyHookProcess,
                 identifier: (*label).to_string(),
                 severity: "high".into(),
-                recommendation: format!("Đóng {proc_name} để tránh đụng độ hook bàn phím và lặp chữ."),
+                recommendation: format!(
+                    "Đóng {proc_name} để tránh đụng độ hook bàn phím và lặp chữ."
+                ),
             });
         }
     }

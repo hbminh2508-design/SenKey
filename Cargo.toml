@@ -11,7 +11,7 @@ members = [
     "tests/differential",
     "tests/regression",
     "tests/fuzz",
-    # "benchmarks",
+    "benchmarks",
 ]
 
 [workspace.package]

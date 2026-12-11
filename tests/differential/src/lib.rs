@@ -134,12 +134,9 @@ mod tests {
             "khong\x08\x08ngon ",
         ];
 
-        for &(modern_style, auto_restore) in &[
-            (false, false),
-            (true, false),
-            (false, true),
-            (true, true),
-        ] {
+        for &(modern_style, auto_restore) in
+            &[(false, false), (true, false), (false, true), (true, true)]
+        {
             let mut rust = SenKeyEngine::new();
             rust.options.modern_style = modern_style;
             rust.options.auto_restore_english = auto_restore;
@@ -312,7 +309,12 @@ mod tests {
                 to_lower,
                 remove_tone,
             };
-            for charset in [Charset::Utf8, Charset::Viqr, Charset::VniWin, Charset::Tcvn3] {
+            for charset in [
+                Charset::Utf8,
+                Charset::Viqr,
+                Charset::VniWin,
+                Charset::Tcvn3,
+            ] {
                 let rb = convert_bytes(Charset::Utf8, charset, text.as_bytes(), &r_opts);
                 let cb = cpp_uvconv_convert(
                     Charset::Utf8.to_uvconv_id(),

@@ -10,8 +10,8 @@ use std::cell::RefCell;
 use windows::Win32::Foundation::E_FAIL;
 use windows::Win32::UI::TextServices::{
     ITfComposition, ITfCompositionSink, ITfContext, ITfContextComposition, ITfEditSession,
-    ITfEditSession_Impl, ITfInsertAtSelection, TF_AE_END, TF_ANCHOR_END, TF_SELECTION,
-    TF_SELECTIONSTYLE, INSERT_TEXT_AT_SELECTION_FLAGS,
+    ITfEditSession_Impl, ITfInsertAtSelection, INSERT_TEXT_AT_SELECTION_FLAGS, TF_AE_END,
+    TF_ANCHOR_END, TF_SELECTION, TF_SELECTIONSTYLE,
 };
 use windows_core::{implement, Interface, Result};
 
@@ -44,7 +44,11 @@ impl SenKeyEditSession {
         }
     }
 
-    fn set_caret_to_range_end(&self, ec: u32, range: &windows::Win32::UI::TextServices::ITfRange) -> Result<()> {
+    fn set_caret_to_range_end(
+        &self,
+        ec: u32,
+        range: &windows::Win32::UI::TextServices::ITfRange,
+    ) -> Result<()> {
         // SAFETY: `range` is bound to `self.context` for edit cookie `ec` during `DoEditSession`.
         unsafe {
             let collapsed = range.Clone()?;
@@ -124,9 +128,7 @@ impl ITfEditSession_Impl for SenKeyEditSession_Impl {
                 let utf16: Vec<u16> = s.encode_utf16().collect();
                 self.ensure_or_update_composition(ec, &utf16, false)
             }
-            CompositionAction::ClearAndConsume => {
-                self.ensure_or_update_composition(ec, &[], true)
-            }
+            CompositionAction::ClearAndConsume => self.ensure_or_update_composition(ec, &[], true),
             CompositionAction::CommitAndConsume(s) => {
                 let utf16: Vec<u16> = s.encode_utf16().collect();
                 self.ensure_or_update_composition(ec, &utf16, true)

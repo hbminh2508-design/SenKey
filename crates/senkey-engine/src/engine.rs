@@ -263,8 +263,7 @@ impl SenKeyEngine {
             self.dispatch_action(&mut ev)
         } else {
             self.to_escape = false;
-            if self.buffer.is_empty()
-                || matches!(ev.action, KeyAction::Normal | KeyAction::EscChar)
+            if self.buffer.is_empty() || matches!(ev.action, KeyAction::Normal | KeyAction::EscChar)
             {
                 self.process_append(&ev)
             } else {
@@ -279,7 +278,10 @@ impl SenKeyEngine {
 
         if self.viet_key
             && !self.buffer.is_empty()
-            && self.buffer.last().is_some_and(|e| e.form == WordForm::NonVn)
+            && self
+                .buffer
+                .last()
+                .is_some_and(|e| e.form == WordForm::NonVn)
             && ev.char_type == CharType::Vn
             && (!self.options.spell_check_enabled || self.single_mode)
         {
@@ -416,9 +418,7 @@ impl SenKeyEngine {
         };
         let new_tone_pos = v_start + self.get_tone_position(new_vs, true);
 
-        if tone == 0
-            || cur_tone_pos == new_tone_pos
-            || (cur_tone_pos == last_idx && cur.tone != 0)
+        if tone == 0 || cur_tone_pos == new_tone_pos || (cur_tone_pos == last_idx && cur.tone != 0)
         {
             self.buffer.pop();
             self.synch_key_stroke_buffer();
@@ -547,7 +547,11 @@ impl SenKeyEngine {
             VowelSeq::VsUho | VowelSeq::VsUhoh | VowelSeq::VsUhoi | VowelSeq::VsUhohi
         ) {
             double_change_uo = true;
-            lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::or), VSEQ_LIST[vs as usize].v[2])
+            lookup_vseq(
+                Some(VnLexiName::u),
+                Some(VnLexiName::or),
+                VSEQ_LIST[vs as usize].v[2],
+            )
         } else {
             VSEQ_LIST[vs as usize].with_roof
         };
@@ -614,7 +618,11 @@ impl SenKeyEngine {
                     self.buffer[v_start + 1].vn_sym,
                     self.buffer[v_start + 2].vn_sym,
                 ),
-                2 => lookup_vseq(self.buffer[v_start].vn_sym, self.buffer[v_start + 1].vn_sym, None),
+                2 => lookup_vseq(
+                    self.buffer[v_start].vn_sym,
+                    self.buffer[v_start + 1].vn_sym,
+                    None,
+                ),
                 _ => lookup_vseq(self.buffer[v_start].vn_sym, None, None),
             };
             new_vs = looked.unwrap_or(vs);
@@ -668,7 +676,8 @@ impl SenKeyEngine {
                     self.mark_change(v_start);
                     self.buffer[v_start].vn_sym = Some(VnLexiName::uh);
                 } else {
-                    new_vs = lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::o), v[2]).unwrap_or(vs);
+                    new_vs =
+                        lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::o), v[2]).unwrap_or(vs);
                     self.mark_change(v_start);
                     self.buffer[v_start].vn_sym = Some(VnLexiName::u);
                     self.buffer[v_start + 1].vn_sym = Some(VnLexiName::o);
@@ -687,7 +696,8 @@ impl SenKeyEngine {
                         self.mark_change(v_start + 1);
                         self.buffer[v_start + 1].vn_sym = Some(VnLexiName::oh);
                     } else {
-                        new_vs = lookup_vseq(Some(VnLexiName::uh), Some(VnLexiName::oh), v[2]).unwrap_or(vs);
+                        new_vs = lookup_vseq(Some(VnLexiName::uh), Some(VnLexiName::oh), v[2])
+                            .unwrap_or(vs);
                         if v[0] == Some(VnLexiName::u) {
                             self.mark_change(v_start);
                             self.buffer[v_start].vn_sym = Some(VnLexiName::uh);
@@ -698,7 +708,8 @@ impl SenKeyEngine {
                         }
                     }
                 } else {
-                    new_vs = lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::o), v[2]).unwrap_or(vs);
+                    new_vs =
+                        lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::o), v[2]).unwrap_or(vs);
                     if v[0] == Some(VnLexiName::uh) {
                         self.mark_change(v_start);
                         self.buffer[v_start].vn_sym = Some(VnLexiName::u);
@@ -740,7 +751,8 @@ impl SenKeyEngine {
                     self.mark_change(v_start + 1);
                     self.buffer[v_start + 1].vn_sym = Some(VnLexiName::oh);
                 } else {
-                    new_vs = lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::o), v[2]).unwrap_or(vs);
+                    new_vs =
+                        lookup_vseq(Some(VnLexiName::u), Some(VnLexiName::o), v[2]).unwrap_or(vs);
                     self.mark_change(v_start);
                     self.buffer[v_start].vn_sym = Some(VnLexiName::u);
                     self.buffer[v_start + 1].vn_sym = Some(VnLexiName::o);
@@ -788,7 +800,10 @@ impl SenKeyEngine {
         if VSEQ_LIST[vs as usize].len > 1
             && ev.action != KeyAction::Bowl
             && matches!(v[0], Some(VnLexiName::u) | Some(VnLexiName::uh))
-            && matches!(v[1], Some(VnLexiName::o) | Some(VnLexiName::oh) | Some(VnLexiName::or))
+            && matches!(
+                v[1],
+                Some(VnLexiName::o) | Some(VnLexiName::oh) | Some(VnLexiName::or)
+            )
         {
             return self.process_hook_with_uo(ev);
         }
@@ -805,10 +820,18 @@ impl SenKeyEngine {
             let hp = p_info.hook_pos.unwrap_or(0);
             let target_sym = p_info.v[hp];
             match ev.action {
-                KeyAction::HookU if target_sym != Some(VnLexiName::uh) => return self.process_append(ev),
-                KeyAction::HookO if target_sym != Some(VnLexiName::oh) => return self.process_append(ev),
-                KeyAction::Bowl if target_sym != Some(VnLexiName::ab) => return self.process_append(ev),
-                KeyAction::HookUo if target_sym == Some(VnLexiName::ab) => return self.process_append(ev),
+                KeyAction::HookU if target_sym != Some(VnLexiName::uh) => {
+                    return self.process_append(ev)
+                }
+                KeyAction::HookO if target_sym != Some(VnLexiName::oh) => {
+                    return self.process_append(ev)
+                }
+                KeyAction::Bowl if target_sym != Some(VnLexiName::ab) => {
+                    return self.process_append(ev)
+                }
+                KeyAction::HookUo if target_sym == Some(VnLexiName::ab) => {
+                    return self.process_append(ev)
+                }
                 _ => {}
             }
 
@@ -841,10 +864,18 @@ impl SenKeyEngine {
             }
 
             match ev.action {
-                KeyAction::HookU if cur_ch != Some(VnLexiName::uh) => return self.process_append(ev),
-                KeyAction::HookO if cur_ch != Some(VnLexiName::oh) => return self.process_append(ev),
-                KeyAction::Bowl if cur_ch != Some(VnLexiName::ab) => return self.process_append(ev),
-                KeyAction::HookUo if cur_ch == Some(VnLexiName::ab) => return self.process_append(ev),
+                KeyAction::HookU if cur_ch != Some(VnLexiName::uh) => {
+                    return self.process_append(ev)
+                }
+                KeyAction::HookO if cur_ch != Some(VnLexiName::oh) => {
+                    return self.process_append(ev)
+                }
+                KeyAction::Bowl if cur_ch != Some(VnLexiName::ab) => {
+                    return self.process_append(ev)
+                }
+                KeyAction::HookUo if cur_ch == Some(VnLexiName::ab) => {
+                    return self.process_append(ev)
+                }
                 _ => {}
             }
 
@@ -857,7 +888,11 @@ impl SenKeyEngine {
                     self.buffer[v_start + 1].vn_sym,
                     self.buffer[v_start + 2].vn_sym,
                 ),
-                2 => lookup_vseq(self.buffer[v_start].vn_sym, self.buffer[v_start + 1].vn_sym, None),
+                2 => lookup_vseq(
+                    self.buffer[v_start].vn_sym,
+                    self.buffer[v_start + 1].vn_sym,
+                    None,
+                ),
                 _ => lookup_vseq(self.buffer[v_start].vn_sym, None, None),
             };
             new_vs = looked.unwrap_or(vs);
@@ -1143,7 +1178,11 @@ impl SenKeyEngine {
 
         let is_upper_key = char::from_u32(ev.key_code).is_some_and(|c| c.is_ascii_uppercase());
         let make_map_ev = |caps_lock: bool| -> KeyEvent {
-            let mut sym = if is_upper_key { VnLexiName::Uh } else { VnLexiName::uh };
+            let mut sym = if is_upper_key {
+                VnLexiName::Uh
+            } else {
+                VnLexiName::uh
+            };
             if caps_lock {
                 sym = sym.change_case();
             }
@@ -1231,7 +1270,8 @@ impl SenKeyEngine {
                         if let Some(last) = self.buffer.last() {
                             if last.form == WordForm::C
                                 && ((last.cseq == Some(ConSeq::CsQ) && vowel_root == VnLexiName::u)
-                                    || (last.cseq == Some(ConSeq::CsG) && vowel_root == VnLexiName::i))
+                                    || (last.cseq == Some(ConSeq::CsG)
+                                        && vowel_root == VnLexiName::i))
                             {
                                 return self.append_consonant(ev);
                             }
@@ -1269,7 +1309,8 @@ impl SenKeyEngine {
                 key_code: ev.key_code,
             };
             self.buffer.push(entry);
-            let is_ascii_alpha = char::from_u32(ev.key_code).is_some_and(|c| c.is_ascii_alphabetic());
+            let is_ascii_alpha =
+                char::from_u32(ev.key_code).is_some_and(|c| c.is_ascii_alphabetic());
             if !self.viet_key || is_ascii_alpha {
                 return false;
             }
@@ -1308,7 +1349,11 @@ impl SenKeyEngine {
                 let mut new_vs = if (lower_sym != can_sym && cur_tone != 0) || vs_len == 3 {
                     None
                 } else if vs_len == 2 {
-                    lookup_vseq(VSEQ_LIST[vs as usize].v[0], VSEQ_LIST[vs as usize].v[1], can_sym)
+                    lookup_vseq(
+                        VSEQ_LIST[vs as usize].v[0],
+                        VSEQ_LIST[vs as usize].v[1],
+                        can_sym,
+                    )
                 } else {
                     lookup_vseq(VSEQ_LIST[vs as usize].v[0], can_sym, None)
                 };
@@ -1491,8 +1536,8 @@ impl SenKeyEngine {
                     entry.cseq = new_cs;
                     self.buffer.push(entry);
 
-                    let old_idx =
-                        (m_current - 1) + 1 - VSEQ_LIST[vs as usize].len + self.get_tone_position(vs, true);
+                    let old_idx = (m_current - 1) + 1 - VSEQ_LIST[vs as usize].len
+                        + self.get_tone_position(vs, true);
                     let old_tone = self.buffer[old_idx].tone;
                     if old_tone != 0 {
                         let new_idx = (m_current - 1) + 1 - VSEQ_LIST[new_vs as usize].len
@@ -1702,9 +1747,9 @@ impl SenKeyEngine {
         match last.form {
             WordForm::NonVn => true,
             WordForm::Empty | WordForm::C => false,
-            WordForm::V | WordForm::Cv => last
-                .vseq
-                .is_some_and(|vs| !VSEQ_LIST[vs as usize].complete),
+            WordForm::V | WordForm::Cv => {
+                last.vseq.is_some_and(|vs| !VSEQ_LIST[vs as usize].complete)
+            }
             WordForm::Vc | WordForm::Cvc => {
                 let m_current = self.buffer.len() - 1;
                 let v_idx = m_current.saturating_sub(last.v_offset.max(0) as usize);
@@ -1723,11 +1768,13 @@ impl SenKeyEngine {
                 if !is_valid_cvc(c1, Some(vs), cs) {
                     return true;
                 }
-                let tone_pos = (v_idx + 1 - VSEQ_LIST[vs as usize].len)
-                    + self.get_tone_position(vs, false);
+                let tone_pos =
+                    (v_idx + 1 - VSEQ_LIST[vs as usize].len) + self.get_tone_position(vs, false);
                 let tone = self.buffer[tone_pos].tone;
-                matches!(cs, Some(ConSeq::CsC | ConSeq::CsCh | ConSeq::CsP | ConSeq::CsT))
-                    && matches!(tone, 2..=4)
+                matches!(
+                    cs,
+                    Some(ConSeq::CsC | ConSeq::CsCh | ConSeq::CsP | ConSeq::CsT)
+                ) && matches!(tone, 2..=4)
             }
         }
     }
@@ -1823,11 +1870,10 @@ impl SenKeyEngine {
         }
         match self.options.output_encoding {
             OutputEncoding::UnicodeNfc => end_exclusive - start,
-            OutputEncoding::UnicodeNfd => {
-                self.format_buffer_range(start, end_exclusive)
-                    .encode_utf16()
-                    .count()
-            }
+            OutputEncoding::UnicodeNfd => self
+                .format_buffer_range(start, end_exclusive)
+                .encode_utf16()
+                .count(),
         }
     }
 
@@ -1887,7 +1933,9 @@ impl SenKeyEngine {
     fn get_c1_at(&self, pos: usize) -> Option<ConSeq> {
         let off = self.buffer[pos].c1_offset;
         if off >= 0 {
-            self.buffer.get(pos.checked_sub(off as usize)?).and_then(|e| e.cseq)
+            self.buffer
+                .get(pos.checked_sub(off as usize)?)
+                .and_then(|e| e.cseq)
         } else {
             None
         }
@@ -1897,7 +1945,9 @@ impl SenKeyEngine {
     fn get_c2_at(&self, pos: usize) -> Option<ConSeq> {
         let off = self.buffer[pos].c2_offset;
         if off >= 0 {
-            self.buffer.get(pos.checked_sub(off as usize)?).and_then(|e| e.cseq)
+            self.buffer
+                .get(pos.checked_sub(off as usize)?)
+                .and_then(|e| e.cseq)
         } else {
             None
         }

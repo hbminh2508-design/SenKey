@@ -252,7 +252,10 @@ impl CustomKeyMap {
             let key_byte = if lhs.len() == 1 && lhs.is_ascii() {
                 lhs.as_bytes()[0]
             } else {
-                return Err(format!("Line {}: key must be single ASCII char, got '{lhs}'", line_idx + 1));
+                return Err(format!(
+                    "Line {}: key must be single ASCII char, got '{lhs}'",
+                    line_idx + 1
+                ));
             };
 
             let action = ACTION_LABELS
@@ -266,11 +269,12 @@ impl CustomKeyMap {
             }
             seen[key_byte as usize] = true;
 
-            let stored_key = if !matches!(action, KeyAction::MapChar(_)) && key_byte.is_ascii_lowercase() {
-                key_byte.to_ascii_uppercase()
-            } else {
-                key_byte
-            };
+            let stored_key =
+                if !matches!(action, KeyAction::MapChar(_)) && key_byte.is_ascii_lowercase() {
+                    key_byte.to_ascii_uppercase()
+                } else {
+                    key_byte
+                };
             pairs.push((stored_key, action));
         }
         Ok(Self { pairs })

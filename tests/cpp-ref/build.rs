@@ -3,7 +3,8 @@
 use std::path::PathBuf;
 
 fn main() {
-    let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let manifest_dir =
+        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest_dir
         .parent()
         .and_then(|p| p.parent())
@@ -35,9 +36,7 @@ fn main() {
         .file(manifest_dir.join("c_src/uk_wrapper.cpp"));
 
     if uk_build.get_compiler().is_like_msvc() {
-        uk_build
-            .flag("/std:c++14")
-            .flag("/W0");
+        uk_build.flag("/std:c++14").flag("/W0");
     } else {
         uk_build
             .flag("-std=c++14")

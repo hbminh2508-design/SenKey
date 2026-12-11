@@ -15,8 +15,7 @@ pub mod updater;
 
 pub use config::{
     AppearanceConfig, HotkeysConfig, InputConfig, InputMethodConfig, MacroRule,
-    OutputEncodingConfig, PerAppPreference, SenKeyConfig, SystemConfig, ThemeMode,
-    ToneStyleConfig,
+    OutputEncodingConfig, PerAppPreference, SenKeyConfig, SystemConfig, ThemeMode, ToneStyleConfig,
 };
 
 #[cfg(test)]
@@ -103,13 +102,19 @@ mod tests {
         );
         assert_eq!(reports.len(), 3);
         assert_eq!(reports[0].kind, ConflictKind::LegacyHookProcess);
-        assert_eq!(reports[2].kind, ConflictKind::BuiltInWindowsVietnameseLayout);
+        assert_eq!(
+            reports[2].kind,
+            ConflictKind::BuiltInWindowsVietnameseLayout
+        );
     }
 
     #[test]
     fn autostart_command_quotes_paths_with_spaces() {
         let cmd = format_autostart_command(Path::new(r"C:\Program Files\SenKey\senkey-tray.exe"));
-        assert_eq!(cmd, r#""C:\Program Files\SenKey\senkey-tray.exe" --background"#);
+        assert_eq!(
+            cmd,
+            r#""C:\Program Files\SenKey\senkey-tray.exe" --background"#
+        );
     }
 
     #[test]
@@ -177,10 +182,7 @@ mod tests {
             let inp = CString::new("Tieesng Vieejt ").unwrap();
             let res_ptr = senkey_engine_test_input(inp.as_ptr(), 0, false, false, true, true);
             assert!(!res_ptr.is_null());
-            assert_eq!(
-                CStr::from_ptr(res_ptr).to_str().unwrap(),
-                "Tiếng Việt "
-            );
+            assert_eq!(CStr::from_ptr(res_ptr).to_str().unwrap(), "Tiếng Việt ");
             senkey_string_free(res_ptr);
 
             let conv_in = CString::new("Tiếng Việt").unwrap();
@@ -220,7 +222,10 @@ mod tests {
             assert!(!loaded.is_null());
             senkey_string_free(loaded);
 
-            assert_eq!(senkey_backup_export(def_ptr, bak_path.as_ptr(), &mut err_ptr), 0);
+            assert_eq!(
+                senkey_backup_export(def_ptr, bak_path.as_ptr(), &mut err_ptr),
+                0
+            );
             let imp = senkey_backup_import(bak_path.as_ptr(), &mut err_ptr);
             assert!(!imp.is_null());
             senkey_string_free(imp);

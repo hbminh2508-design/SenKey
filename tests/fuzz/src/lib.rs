@@ -7,7 +7,9 @@ mod tests {
     use std::io::Cursor;
 
     use proptest::prelude::*;
-    use senkey_converter::{charset_to_utf8, convert_bytes, utf8_to_charset, Charset, ConvertOptions};
+    use senkey_converter::{
+        charset_to_utf8, convert_bytes, utf8_to_charset, Charset, ConvertOptions,
+    };
     use senkey_engine::{
         simulate_typing, CustomKeyMap, InputMethod, MacroTable, OutputEncoding, SenKeyEngine,
     };
