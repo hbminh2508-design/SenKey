@@ -116,31 +116,37 @@ pub fn run(cmd: PortableCommand, payload: Option<BundlePayload<'_>>) -> i32 {
             }
             0
         }
-        PortableCommand::ExtractOnly { target_dir } => {
+        PortableCommand::ExtractOnly { target_dir, silent } => {
             let Some(bundle) = payload else {
-                show_box(
-                    "SenKey Portable",
-                    "Bản dựng này chưa nhúng payload. Hãy sử dụng bản phát hành chính thức hoặc đặt DLL cạnh tệp thực thi.",
-                    true,
-                );
+                if !silent {
+                    show_box(
+                        "SenKey Portable",
+                        "Bản dựng này chưa nhúng payload. Hãy sử dụng bản phát hành chính thức hoặc đặt DLL cạnh tệp thực thi.",
+                        true,
+                    );
+                }
                 return 1;
             };
             let dest = target_dir.unwrap_or(portable_dir);
             match extract_bundle(&dest, &bundle) {
                 Ok(paths) => {
-                    show_box(
-                        "SenKey Portable",
-                        &format!("Đã giải nén thành công vào:\n{}", paths.base_dir.display()),
-                        false,
-                    );
+                    if !silent {
+                        show_box(
+                            "SenKey Portable",
+                            &format!("Đã giải nén thành công vào:\n{}", paths.base_dir.display()),
+                            false,
+                        );
+                    }
                     0
                 }
                 Err(err) => {
-                    show_box(
-                        "SenKey Portable — Lỗi giải nén",
-                        &format!("Không thể giải nén vào {}: {err}", dest.display()),
-                        true,
-                    );
+                    if !silent {
+                        show_box(
+                            "SenKey Portable — Lỗi giải nén",
+                            &format!("Không thể giải nén vào {}: {err}", dest.display()),
+                            true,
+                        );
+                    }
                     1
                 }
             }

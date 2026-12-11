@@ -17,9 +17,16 @@ use sha2::{Digest, Sha256};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PortableCommand {
-    Launch { silent: bool },
-    Unregister { silent: bool },
-    ExtractOnly { target_dir: Option<PathBuf> },
+    Launch {
+        silent: bool,
+    },
+    Unregister {
+        silent: bool,
+    },
+    ExtractOnly {
+        target_dir: Option<PathBuf>,
+        silent: bool,
+    },
     Help,
 }
 
@@ -73,7 +80,7 @@ pub fn parse_args<I: IntoIterator<Item = String>>(args: I) -> Result<PortableCom
     if unregister {
         Ok(PortableCommand::Unregister { silent })
     } else if extract_only {
-        Ok(PortableCommand::ExtractOnly { target_dir })
+        Ok(PortableCommand::ExtractOnly { target_dir, silent })
     } else {
         Ok(PortableCommand::Launch { silent })
     }
@@ -203,7 +210,21 @@ mod tests {
             ])
             .unwrap(),
             PortableCommand::ExtractOnly {
-                target_dir: Some(PathBuf::from("C:\\SenKey"))
+                target_dir: Some(PathBuf::from("C:\\SenKey")),
+                silent: false,
+            }
+        );
+        assert_eq!(
+            parse_args([
+                "senkey-portable.exe".into(),
+                "--extract".into(),
+                "C:\\SenKey".into(),
+                "--silent".into()
+            ])
+            .unwrap(),
+            PortableCommand::ExtractOnly {
+                target_dir: Some(PathBuf::from("C:\\SenKey")),
+                silent: true,
             }
         );
         assert_eq!(

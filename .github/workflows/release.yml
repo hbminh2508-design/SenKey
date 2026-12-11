@@ -1,0 +1,172 @@
+name: Release Portable Windows x64
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-portable-x64:
+    name: Build & Publish Portable Windows x64 (${{ inputs.tag || github.ref_name }})
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RUSTFLAGS: "-C target-feature=+crt-static"
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable (MSVC x64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Run native Windows Rust tests
+        run: |
+          cargo test -p senkey-engine -p senkey-converter -p senkey-gaming -p senkey-settings -p senkey-tsf -p senkey-tray -p senkey-portable -p senkey-regression
+
+      - name: Build native Windows MSVC binaries and embedded portable launcher
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --release --target x86_64-pc-windows-msvc -p senkey-tsf -p senkey-settings -p senkey-tray
+          if ($LASTEXITCODE -ne 0) { throw "Failed building base Windows binaries" }
+
+          $rel = Join-Path $PWD "target\x86_64-pc-windows-msvc\release"
+          $env:SENKEY_EMBED_TSF_DLL = Join-Path $rel "senkey_tsf.dll"
+          $env:SENKEY_EMBED_SETTINGS_DLL = Join-Path $rel "senkey_settings.dll"
+          $env:SENKEY_EMBED_TRAY_EXE = Join-Path $rel "senkey-tray.exe"
+
+          cargo build --release --target x86_64-pc-windows-msvc -p senkey-portable
+          if ($LASTEXITCODE -ne 0) { throw "Failed building senkey-portable.exe" }
+
+      - name: Smoke test portable extraction & stage release assets
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          $ver = $tag.TrimStart('v')
+          $rel = Join-Path $PWD "target\x86_64-pc-windows-msvc\release"
+
+          $dist = Join-Path $PWD "release-dist"
+          $smoke = Join-Path $PWD "smoke_out"
+          Remove-Item $dist, $smoke -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+
+          $exeName = "SenKey-$ver-portable-x64.exe"
+          $zipName = "SenKey-$ver-portable-x64.zip"
+          $exePath = Join-Path $dist $exeName
+          $zipPath = Join-Path $dist $zipName
+
+          Copy-Item (Join-Path $rel "senkey-portable.exe") $exePath -Force
+
+          & $exePath --extract $smoke --silent
+          if ($LASTEXITCODE -ne 0) { throw "Portable smoke extraction exited with code $LASTEXITCODE" }
+
+          foreach ($fname in @("senkey_tsf.dll", "senkey_settings.dll", "senkey-tray.exe", "register-tsf.ps1", "unregister-tsf.ps1")) {
+            $extractedFile = Join-Path $smoke $fname
+            if (-not (Test-Path -LiteralPath $extractedFile)) {
+              throw "Missing extracted file: $extractedFile"
+            }
+          }
+          foreach ($bin in @("senkey_tsf.dll", "senkey_settings.dll", "senkey-tray.exe")) {
+            $h1 = (Get-FileHash (Join-Path $rel $bin) -Algorithm SHA256).Hash
+            $h2 = (Get-FileHash (Join-Path $smoke $bin) -Algorithm SHA256).Hash
+            if ($h1 -ne $h2) { throw "SHA-256 mismatch for extracted $bin ($h1 != $h2)" }
+          }
+
+          $zipStaging = Join-Path $PWD "zip_staging"
+          Remove-Item $zipStaging -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $zipStaging | Out-Null
+          Copy-Item $exePath $zipStaging -Force
+          Copy-Item (Join-Path $rel "senkey_tsf.dll") $zipStaging -Force
+          Copy-Item (Join-Path $rel "senkey_settings.dll") $zipStaging -Force
+          Copy-Item (Join-Path $rel "senkey-tray.exe") $zipStaging -Force
+          Copy-Item "installer\register-tsf.ps1" $zipStaging -Force
+          Copy-Item "installer\unregister-tsf.ps1" $zipStaging -Force
+          Copy-Item "README.md" $zipStaging -Force
+          Copy-Item "LICENSE" $zipStaging -Force
+
+          Compress-Archive -Path "$zipStaging\*" -DestinationPath $zipPath -CompressionLevel Optimal -Force
+
+          $exeHash = (Get-FileHash $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $exeSizeMb = [math]::Round((Get-Item $exePath).Length / 1MB, 2)
+          $zipSizeMb = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+
+          Set-Content -Encoding utf8 -Path (Join-Path $dist "SHA256SUMS.txt") -Value @(
+            "$exeHash  $exeName"
+            "$zipHash  $zipName"
+          )
+
+          $notesTemplate = @'
+          # SenKey __TAG__ — First Public Release (Portable Windows x64)
+
+          **SenKey** là bộ gõ tiếng Việt mã nguồn mở thế hệ mới dành cho Windows 11, kế thừa thuật toán **X-UniKey 1.0.4** và chuyển mã **UVConverter 1.1.3b**, viết lại bằng **Rust (`#![forbid(unsafe_code)]`)** trên nền tảng **Windows Text Services Framework (TSF)** và **Smart Gaming Mode**.
+
+          ## Tệp phát hành đính kèm (Native Windows MSVC x64, Static CRT)
+
+          - **`__EXE_NAME__`** *(__EXE_SIZE__ MiB — portable độc lập, không cần cài VC++ Redistributable)*:
+            - Nhúng sẵn `senkey_tsf.dll`, `senkey_settings.dll`, `senkey-tray.exe` và kịch bản TSF.
+            - Nhấn đúp để tự giải nén vào `SenKeyData` (hoặc `%LOCALAPPDATA%\SenKey\portable-__VER__`), đăng ký COM TSF (`regsvr32 /s`, tự dự phòng `HKCU` nếu không có quyền Admin) và khởi chạy khay hệ thống (`senkey-tray.exe`).
+            - Tham số CLI: `--silent`, `--unregister` (dừng Tray và gỡ đăng ký TSF sạch sẽ), `--extract <thư_mục> [--silent]`, `--help`.
+          - **`__ZIP_NAME__`** *(__ZIP_SIZE__ MiB)*: Gồm tệp portable `.exe`, các DLL/EXE rời, `register-tsf.ps1`, `unregister-tsf.ps1`, `README.md`, `LICENSE`.
+          - **`SHA256SUMS.txt`**: Mã băm SHA-256 kiểm tra toàn vẹn.
+
+          ## Xác minh & Lưu ý trạng thái
+
+          - **Đã biên dịch & kiểm thử trên `windows-latest` (`x86_64-pc-windows-msvc`)**: toàn bộ bộ kiểm thử Rust workspace và kiểm thử giải nén thực tế (`__EXE_NAME__ --extract ... --silent`) khớp chính xác SHA-256 của từng tệp nhị phân.
+          - **Lưu ý giao diện WinUI 3 (`SenKey.WinUI.exe`)**: Mã nguồn C++20/C++/WinRT + WinUI 3 nằm trong `ui/SenKey.WinUI/` (có thể build bằng MSBuild + Windows App SDK 1.6 qua `installer/build-windows.ps1` hoặc workflow `SenKey CI`). Khi chưa có `SenKey.WinUI.exe` bên cạnh `senkey-tray.exe`, mục **Settings** trên Tray sẽ mở trực tiếp `%APPDATA%\SenKey\config.toml`. Kiểm thử tương tác GUI trên desktop Windows 11 và game thực tế (Valorant, LoL, Roblox, Minecraft, CS2, GTA V) cần chạy trên máy Windows 11 thực tế.
+
+          ## SHA-256 Checksums
+
+          ```text
+          __EXE_HASH__  __EXE_NAME__
+          __ZIP_HASH__  __ZIP_NAME__
+          ```
+          '@
+          $notes = $notesTemplate.
+            Replace('__TAG__', $tag).
+            Replace('__VER__', $ver).
+            Replace('__EXE_NAME__', $exeName).
+            Replace('__ZIP_NAME__', $zipName).
+            Replace('__EXE_SIZE__', "$exeSizeMb").
+            Replace('__ZIP_SIZE__', "$zipSizeMb").
+            Replace('__EXE_HASH__', $exeHash).
+            Replace('__ZIP_HASH__', $zipHash)
+          Set-Content -Encoding utf8 -Path (Join-Path $dist "RELEASE_NOTES.md") -Value $notes
+
+      - name: Publish or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:RELEASE_TAG
+          $ver = $tag.TrimStart('v')
+          $dist = Join-Path $PWD "release-dist"
+          $exePath = Join-Path $dist "SenKey-$ver-portable-x64.exe"
+          $zipPath = Join-Path $dist "SenKey-$ver-portable-x64.zip"
+          $sumPath = Join-Path $dist "SHA256SUMS.txt"
+          $notesPath = Join-Path $dist "RELEASE_NOTES.md"
+
+          cmd /c "gh release view $tag >nul 2>&1"
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $exePath $zipPath $sumPath --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
+            gh release edit $tag --title "SenKey $tag (Portable Windows x64)" --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
+          } else {
+            gh release create $tag $exePath $zipPath $sumPath --title "SenKey $tag (Portable Windows x64)" --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          }
