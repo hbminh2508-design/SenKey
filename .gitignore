@@ -1,0 +1,30 @@
+# Rust & Cargo
+target/
+Cargo.lock
+**/*.rs.bk
+
+# Windows / MSVC / WinUI 3 build outputs
+*.pdb
+*.obj
+*.ilk
+*.exp
+*.lib
+*.dll
+*.exe
+*.msi
+*.msix
+*.appx
+ui/SenKey.WinUI/x64/
+ui/SenKey.WinUI/ARM64/
+ui/SenKey.WinUI/Debug/
+ui/SenKey.WinUI/Release/
+ui/SenKey.WinUI/Generated Files/
+ui/SenKey.WinUI/.vs/
+ui/SenKey.WinUI/packages/
+!upstream/**
+
+# Local scratch & IDE
+.vscode/
+.idea/
+*.log
+*.swp
