@@ -48,8 +48,9 @@ Get-ChildItem -Path $uiOut -Force | ForEach-Object {
     }
 }
 
-Get-ChildItem $dist -File | ForEach-Object {
+$sumLines = @(Get-ChildItem $dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Sort-Object Name | ForEach-Object {
     $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $($_.Name)"
-} | Out-File -Encoding utf8 (Join-Path $dist "SHA256SUMS.txt")
+})
+Set-Content -Encoding utf8 -Path (Join-Path $dist "SHA256SUMS.txt") -Value $sumLines
 Write-Host "[SenKey] Dist package ready at $dist"
