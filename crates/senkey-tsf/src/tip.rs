@@ -308,7 +308,10 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
             && !ev.modifiers.alt
             && !ev.modifiers.win
             && !ev.is_repeat
-            && matches!(ev.vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT)
+            && matches!(
+                ev.vk,
+                crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT
+            )
             && self
                 .controller
                 .lock()
@@ -347,7 +350,10 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
     ) -> Result<BOOL> {
         let vk = (wparam.0 & 0xFFFF) as u16;
         Ok((self.toggle_hotkey_shift_down.get()
-            && matches!(vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT))
+            && matches!(
+                vk,
+                crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT
+            ))
         .into())
     }
 
@@ -363,7 +369,10 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
             && !ev.modifiers.alt
             && !ev.modifiers.win
             && !ev.is_repeat
-            && matches!(ev.vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT)
+            && matches!(
+                ev.vk,
+                crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT
+            )
         {
             let mut changed_mode = None;
             if let Ok(mut controller) = self.controller.lock() {
@@ -380,7 +389,10 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
                             config.set_per_app_preference(preference);
                         }
                     }
-                    if config.save_atomic(&SenKeyConfig::default_config_path()).is_ok() {
+                    if config
+                        .save_atomic(&SenKeyConfig::default_config_path())
+                        .is_ok()
+                    {
                         controller.reload_config(config);
                     }
                     changed_mode = Some(enabled);
@@ -424,7 +436,10 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
     fn OnKeyUp(&self, _pic: Ref<'_, ITfContext>, wparam: WPARAM, _lparam: LPARAM) -> Result<BOOL> {
         let vk = (wparam.0 & 0xFFFF) as u16;
         let eat_toggle_shift_up = self.toggle_hotkey_shift_down.get()
-            && matches!(vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT);
+            && matches!(
+                vk,
+                crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT
+            );
         if eat_toggle_shift_up {
             self.toggle_hotkey_shift_down.set(false);
         }
