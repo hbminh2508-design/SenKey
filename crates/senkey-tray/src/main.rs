@@ -4,6 +4,8 @@
 
 //! Lightweight system tray host binary for SenKey.
 
+#![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
+
 mod state;
 mod watchdog;
 #[cfg(windows)]

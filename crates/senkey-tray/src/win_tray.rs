@@ -124,7 +124,17 @@ fn launch_winui_settings() {
     } else {
         PathBuf::from("SenKey.WinUI.exe")
     };
-    let _ = Command::new(target).spawn();
+    if target.exists() {
+        let _ = Command::new(target).spawn();
+        return;
+    }
+
+    let cfg_path = senkey_settings::config::SenKeyConfig::default_config_path();
+    if !cfg_path.exists() {
+        let cfg = senkey_settings::config::SenKeyConfig::default();
+        let _ = cfg.save_atomic(&cfg_path);
+    }
+    let _ = Command::new("notepad.exe").arg(&cfg_path).spawn();
 }
 
 unsafe fn show_context_menu(hwnd: HWND, state: &TrayRuntimeState) {
