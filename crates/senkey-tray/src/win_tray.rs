@@ -308,7 +308,7 @@ unsafe extern "system" fn tray_wnd_proc(
                 let arc_opt = unsafe { get_state_arc(hwnd) };
                 if let Some(arc) = arc_opt {
                     if let Ok(mut guard) = arc.lock() {
-                        guard.viet_enabled = !guard.viet_enabled;
+                        guard.toggle_viet_mode();
                         update_tray_icon(hwnd, &guard, false);
                     }
                 }
@@ -330,7 +330,7 @@ unsafe extern "system" fn tray_wnd_proc(
                 let arc_opt = unsafe { get_state_arc(hwnd) };
                 if let Some(arc) = arc_opt {
                     if let Ok(mut guard) = arc.lock() {
-                        guard.viet_enabled = !guard.viet_enabled;
+                        guard.toggle_viet_mode();
                         update_tray_icon(hwnd, &guard, false);
                     }
                 }
@@ -361,7 +361,7 @@ unsafe extern "system" fn tray_wnd_proc(
                 if let Ok(mut guard) = arc.lock() {
                     match cmd {
                         IDM_TOGGLE_MODE => {
-                            guard.viet_enabled = !guard.viet_enabled;
+                            guard.toggle_viet_mode();
                             update_tray_icon(hwnd, &guard, false);
                         }
                         IDM_IM_TELEX => guard.set_input_method(InputMethodConfig::Telex),
@@ -607,3 +607,4 @@ pub fn run(state: Arc<Mutex<TrayRuntimeState>>) -> i32 {
     }
     0
 }
+

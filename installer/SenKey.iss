@@ -4,7 +4,7 @@
 [Setup]
 AppId={{A7C49B12-4F8E-4D1B-9A36-5E71F082D419}
 AppName=SenKey
-AppVersion=0.1.1
+AppVersion=0.1.2
 AppPublisher=SenKey Contributors
 DefaultDirName={autopf}\SenKey
 DefaultGroupName=SenKey
@@ -12,7 +12,7 @@ ArchitecturesAllowed=x64compatible arm64
 ArchitecturesInstallIn64BitMode=x64compatible arm64
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=SenKey-0.1.1-setup
+OutputBaseFilename=SenKey-0.1.2-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -40,3 +40,4 @@ Filename: "{app}\senkey-tray.exe"; Flags: nowait postinstall skipifsilent; Descr
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM senkey-tray.exe"; Flags: runhidden; RunOnceId: "KillTray"
 Filename: "regsvr32.exe"; Parameters: "/s /u ""{app}\senkey_tsf.dll"""; Flags: runhidden; RunOnceId: "UnregTsf"
+

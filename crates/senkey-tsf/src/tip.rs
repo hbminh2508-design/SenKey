@@ -5,7 +5,7 @@
 //! Core TSF Text Input Processor (`ITfTextInputProcessorEx`, `ITfKeyEventSink`,
 //! `ITfThreadMgrEventSink`, `ITfCompositionSink`).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -27,6 +27,7 @@ use windows_core::{implement, ComObject, IUnknownImpl, Interface, Ref, Result, B
 
 use senkey_gaming::{ModifierState, TextInputContext};
 use senkey_settings::config::SenKeyConfig;
+use senkey_settings::ipc::{send_named_pipe_request, IpcRequest};
 
 use crate::edit_session::{SenKeyEditSession, SharedCompositionSlot};
 use crate::factory::dll_dec_ref;
@@ -47,6 +48,7 @@ pub struct SenKeyTextService {
     langbar_btn: RefCell<Option<ComObject<SenKeyLangBarButton>>>,
     controller: Arc<Mutex<TsfSessionController>>,
     compositions: RefCell<HashMap<usize, SharedCompositionSlot>>,
+    toggle_hotkey_shift_down: Cell<bool>,
 }
 
 impl Drop for SenKeyTextService {
@@ -66,6 +68,7 @@ impl SenKeyTextService {
             langbar_btn: RefCell::new(None),
             controller: Arc::new(Mutex::new(TsfSessionController::new(cfg))),
             compositions: RefCell::new(HashMap::new()),
+            toggle_hotkey_shift_down: Cell::new(false),
         }
     }
 
@@ -297,6 +300,24 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
             return Ok(false.into());
         };
         let ev = SenKeyTextService::build_key_event(wparam, lparam, ctx);
+        // The configured Ctrl+Shift shortcut is handled by SenKey's UniKey-derived
+        // TSF service so it works in the focused application without switching to
+        // Microsoft's built-in Vietnamese IME.
+        if ev.modifiers.ctrl
+            && ev.modifiers.shift
+            && !ev.modifiers.alt
+            && !ev.modifiers.win
+            && !ev.is_repeat
+            && matches!(ev.vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT)
+            && self
+                .controller
+                .lock()
+                .map(|controller| !controller.config().hotkeys.disable_all_hotkeys)
+                .unwrap_or(false)
+        {
+            self.toggle_hotkey_shift_down.set(true);
+            return Ok(true.into());
+        }
         if !ev.modifiers.ctrl && !ev.modifiers.alt && !ev.modifiers.win {
             if let Ok(ctrl) = self.controller.lock() {
                 if ctrl.viet_enabled()
@@ -321,10 +342,13 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
     fn OnTestKeyUp(
         &self,
         _pic: Ref<'_, ITfContext>,
-        _wparam: WPARAM,
+        wparam: WPARAM,
         _lparam: LPARAM,
     ) -> Result<BOOL> {
-        Ok(false.into())
+        let vk = (wparam.0 & 0xFFFF) as u16;
+        Ok((self.toggle_hotkey_shift_down.get()
+            && matches!(vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT))
+        .into())
     }
 
     fn OnKeyDown(&self, pic: Ref<'_, ITfContext>, wparam: WPARAM, lparam: LPARAM) -> Result<BOOL> {
@@ -333,6 +357,43 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
         };
         let ctx_key = SenKeyTextService::context_key(ctx);
         let ev = SenKeyTextService::build_key_event(wparam, lparam, ctx);
+
+        if ev.modifiers.ctrl
+            && ev.modifiers.shift
+            && !ev.modifiers.alt
+            && !ev.modifiers.win
+            && !ev.is_repeat
+            && matches!(ev.vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT)
+        {
+            let mut changed_mode = None;
+            if let Ok(mut controller) = self.controller.lock() {
+                if !controller.config().hotkeys.disable_all_hotkeys {
+                    let enabled = controller.toggle_viet_enabled();
+                    let mut config = controller.config().clone();
+                    config.input.viet_enabled_by_default = enabled;
+                    if config.system.remember_per_app_state {
+                        if let Some(mut preference) = config
+                            .get_per_app_preference(controller.current_process())
+                            .cloned()
+                        {
+                            preference.viet_mode = enabled;
+                            config.set_per_app_preference(preference);
+                        }
+                    }
+                    if config.save_atomic(&SenKeyConfig::default_config_path()).is_ok() {
+                        controller.reload_config(config);
+                    }
+                    changed_mode = Some(enabled);
+                }
+            }
+            if let Some(enabled) = changed_mode {
+                let _ = send_named_pipe_request(&IpcRequest::SetVietMode { enabled });
+                if let Some(btn) = self.langbar_btn.borrow().as_ref() {
+                    btn.notify_mode_changed();
+                }
+                return Ok(true.into());
+            }
+        }
 
         let disp = {
             let Ok(mut guard) = self.controller.lock() else {
@@ -362,10 +423,15 @@ impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
 
     fn OnKeyUp(&self, _pic: Ref<'_, ITfContext>, wparam: WPARAM, _lparam: LPARAM) -> Result<BOOL> {
         let vk = (wparam.0 & 0xFFFF) as u16;
+        let eat_toggle_shift_up = self.toggle_hotkey_shift_down.get()
+            && matches!(vk, crate::session::VK_SHIFT | crate::session::VK_LSHIFT | crate::session::VK_RSHIFT);
+        if eat_toggle_shift_up {
+            self.toggle_hotkey_shift_down.set(false);
+        }
         if let Ok(mut guard) = self.controller.lock() {
             guard.on_key_up(vk);
         }
-        Ok(false.into())
+        Ok(eat_toggle_shift_up.into())
     }
 
     fn OnPreservedKey(
@@ -453,3 +519,4 @@ impl ITfCompositionSink_Impl for SenKeyTextService_Impl {
         Ok(())
     }
 }
+

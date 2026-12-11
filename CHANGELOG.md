@@ -9,6 +9,12 @@ Tất cả các thay đổi đáng chú ý của dự án **SenKey** đều đư
 - Làm gọn Tổng quan, gom tùy chọn nhập liệu nâng cao và thêm câu mẫu để thử Telex hoặc VNI.
 - Cập nhật logo SenKey trên cửa sổ, biểu tượng ứng dụng và tài liệu.
 
+## [0.1.2] - 2026-12-11
+
+- Khôi phục phím tắt `Ctrl+Shift` để chuyển ENG/VIE ngay trong TSF của SenKey, dùng engine UniKey của SenKey.
+- Lưu trạng thái ENG/VIE khi đổi bằng phím tắt, biểu tượng khay hoặc menu khay và đồng bộ lại với cấu hình.
+- Đồng bộ số phiên bản ứng dụng và bộ cài lên 0.1.2.
+
 ## [0.1.0] - 2026-12-11
 
 ### Đã thêm mới (Added)
@@ -30,3 +36,4 @@ Tất cả các thay đổi đáng chú ý của dự án **SenKey** đều đư
 - Loại bỏ lỗi biến tĩnh `usedAsMapChar` dùng chung gây nhiễu ký tự `w` giữa các cửa sổ khác nhau trong `x-unikey 1.0.4`.
 - Sửa lỗi trùng mã `0xC2` (thay bằng `0xC3 -> A4`) và bổ sung nhánh `UkSimpleTelex` bị bỏ sót trong `inputproc.cpp`.
 - Loại bỏ hoàn toàn cơ chế hook `WH_GETMESSAGE`, chèn Backspace giả lập và chiếm dụng clipboard khỏi đường dẫn nhập liệu chính.
+

@@ -52,9 +52,22 @@ impl TrayRuntimeState {
         }
     }
 
+    pub fn set_viet_mode(&mut self, enabled: bool) {
+        self.viet_enabled = enabled;
+        self.config.input.viet_enabled_by_default = enabled;
+        if let Some(path) = self.config_path.as_deref() {
+            let _ = self.config.save_atomic(path);
+        }
+    }
+
+    pub fn toggle_viet_mode(&mut self) {
+        self.set_viet_mode(!self.viet_enabled);
+    }
+
     pub fn reload_from_disk(&mut self) -> Result<(), String> {
         if let Some(path) = self.config_path.as_deref() {
             let loaded = SenKeyConfig::load_or_default(path).map_err(|e| e.to_string())?;
+            self.viet_enabled = loaded.input.viet_enabled_by_default;
             self.config = loaded;
         }
         Ok(())
@@ -75,11 +88,11 @@ impl TrayRuntimeState {
             IpcRequest::Ping => IpcResponse::Pong,
             IpcRequest::GetStatus => IpcResponse::Status(self.status_snapshot()),
             IpcRequest::SetVietMode { enabled } => {
-                self.viet_enabled = enabled;
+                self.set_viet_mode(enabled);
                 IpcResponse::Status(self.status_snapshot())
             }
             IpcRequest::ToggleVietMode => {
-                self.viet_enabled = !self.viet_enabled;
+                self.toggle_viet_mode();
                 IpcResponse::Status(self.status_snapshot())
             }
             IpcRequest::ReloadConfig => match self.reload_from_disk() {
@@ -153,3 +166,4 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+

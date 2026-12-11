@@ -2,7 +2,7 @@
   <img src="assets/senkey-logo.png" alt="SenKey Logo" width="140" />
 </p>
 
-<h1 align="center">SenKey (v0.1.1)</h1>
+<h1 align="center">SenKey (v0.1.2)</h1>
 
 **Bộ gõ tiếng Việt mã nguồn mở thế hệ mới dành cho Windows 11**, xây dựng theo kiến trúc **Rust-first**, sử dụng **Windows Text Services Framework (TSF)** nguyên bản, **Smart Gaming Mode** không xâm lấn, và giao diện cài đặt **C++/WinRT + WinUI 3** theo phong cách Windows 11 Settings.
 
@@ -104,3 +104,4 @@ Start-Process .\installer\dist\x64\senkey-tray.exe
 ## Giấy phép & Tài liệu liên quan
 - Phát hành theo giấy phép **GNU General Public License v3.0 or later ([LICENSE](LICENSE))**.
 - Tham khảo kiểm toán giấy phép từng tệp gốc tại [`docs/LICENSES.md`](docs/LICENSES.md), kiến trúc tại [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), bảng lỗi tại [`docs/BUGS.md`](docs/BUGS.md), và hướng dẫn sử dụng tại [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+
