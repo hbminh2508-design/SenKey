@@ -71,8 +71,8 @@ jobs:
 
           Copy-Item (Join-Path $rel "senkey-portable.exe") $exePath -Force
 
-          & $exePath --extract $smoke --silent
-          if ($LASTEXITCODE -ne 0) { throw "Portable smoke extraction exited with code $LASTEXITCODE" }
+          $proc = Start-Process -FilePath $exePath -ArgumentList @("--extract", "`"$smoke`"", "--silent") -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Portable smoke extraction exited with code $($proc.ExitCode)" }
 
           foreach ($fname in @("senkey_tsf.dll", "senkey_settings.dll", "senkey-tray.exe", "register-tsf.ps1", "unregister-tsf.ps1")) {
             $extractedFile = Join-Path $smoke $fname
