@@ -7,7 +7,7 @@
   <Identity
     Name="SenKey.VietnameseInput"
     Publisher="CN=SenKey Contributors"
-    Version="0.1.1.0" />
+    Version="0.1.2.0" />
   <Properties>
     <DisplayName>SenKey</DisplayName>
     <PublisherDisplayName>SenKey Contributors</PublisherDisplayName>

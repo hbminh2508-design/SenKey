@@ -3,7 +3,7 @@
   <Package
     Name="SenKey Vietnamese Input Method"
     Manufacturer="SenKey Contributors"
-    Version="0.1.1.0"
+    Version="0.1.2.0"
     UpgradeCode="8D4E2B61-1A7C-4F55-9D38-B6A214E09F12"
     Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="Phiên bản SenKey mới hơn đã được cài đặt trên máy." />
