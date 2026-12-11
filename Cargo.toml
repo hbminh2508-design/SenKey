@@ -5,8 +5,8 @@ members = [
     "crates/senkey-converter",
     "crates/senkey-gaming",
     "crates/senkey-settings",
-    # "crates/senkey-tsf",
-    # "crates/senkey-tray",
+    "crates/senkey-tsf",
+    "crates/senkey-tray",
     "tests/cpp-ref",
     "tests/differential",
     "tests/regression",
@@ -36,7 +36,6 @@ toml = "0.8"
 sha2 = "0.10"
 semver = "1.0"
 thiserror = "2.0"
-tracing = "0.1"
 cc = "1.2"
 proptest = "1.11"
 criterion = "0.8"

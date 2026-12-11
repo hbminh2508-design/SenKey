@@ -286,4 +286,68 @@ mod tests {
             Some(senkey_engine::VnLexiName::A4)
         );
     }
+
+    #[test]
+    fn tsf_session_focus_reset_and_redo_safety() {
+        use senkey_gaming::{ModifierState, TextInputContext};
+        use senkey_tsf::session::{
+            CompositionAction, KeyDisposition, KeyInputEvent, TsfSessionController,
+        };
+
+        let mut tsf = TsfSessionController::default();
+        tsf.on_focus_changed("WINWORD.EXE", 7);
+
+        // Typing 't','i','e','e' opens active composition "tiê"
+        for ch in ['t', 'i', 'e', 'e'] {
+            let disp = tsf.handle_key_down(
+                7,
+                KeyInputEvent {
+                    vk: ch.to_ascii_uppercase() as u16,
+                    unicode_char: Some(ch),
+                    is_repeat: false,
+                    modifiers: ModifierState::default(),
+                    caps_lock: false,
+                    context: TextInputContext::EditableIme,
+                },
+            );
+            assert!(matches!(disp, KeyDisposition::Apply(CompositionAction::Update(_))));
+        }
+        assert_eq!(tsf.active_composition(7), "tiê");
+
+        // External termination (click elsewhere) clears buffer cleanly
+        tsf.on_composition_terminated(7);
+        assert_eq!(tsf.active_composition(7), "");
+
+        // Ctrl+Y Redo while typing passes through cleanly without corrupting buffer
+        tsf.handle_key_down(
+            7,
+            KeyInputEvent {
+                vk: 'T' as u16,
+                unicode_char: Some('t'),
+                is_repeat: false,
+                modifiers: ModifierState::default(),
+                caps_lock: false,
+                context: TextInputContext::EditableIme,
+            },
+        );
+        let redo = tsf.handle_key_down(
+            7,
+            KeyInputEvent {
+                vk: 'Y' as u16,
+                unicode_char: None,
+                is_repeat: false,
+                modifiers: ModifierState {
+                    ctrl: true,
+                    ..Default::default()
+                },
+                caps_lock: false,
+                context: TextInputContext::EditableIme,
+            },
+        );
+        assert_eq!(
+            redo,
+            KeyDisposition::Apply(CompositionAction::CommitAndPassThrough("t".into()))
+        );
+        assert_eq!(tsf.active_composition(7), "");
+    }
 }

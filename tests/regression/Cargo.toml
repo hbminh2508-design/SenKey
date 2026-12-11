@@ -13,6 +13,7 @@ senkey-engine.workspace = true
 senkey-converter.workspace = true
 senkey-gaming.workspace = true
 senkey-settings.workspace = true
+senkey-tsf.workspace = true
 
 [lints]
 workspace = true
