@@ -1,0 +1,74 @@
+name: SenKey CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux-quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW-w64 cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 g++
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy host
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test workspace
+        run: cargo test --workspace
+      - name: Clippy Windows x64 target
+        run: cargo clippy --target x86_64-pc-windows-gnu -p senkey-tsf -p senkey-tray -p senkey-settings -- -D warnings
+      - name: Build Windows x64 PE binaries
+        run: cargo build --release --target x86_64-pc-windows-gnu -p senkey-tsf -p senkey-tray -p senkey-settings
+      - name: Verify senkey_tsf.dll COM exports and zero WinUI/WebView imports
+        run: |
+          EXPORTS=$(x86_64-w64-mingw32-objdump -p target/x86_64-pc-windows-gnu/release/senkey_tsf.dll)
+          echo "$EXPORTS" | grep -q "DllGetClassObject"
+          echo "$EXPORTS" | grep -q "DllCanUnloadNow"
+          echo "$EXPORTS" | grep -q "DllRegisterServer"
+          echo "$EXPORTS" | grep -q "DllUnregisterServer"
+          if echo "$EXPORTS" | grep -Eiq "Microsoft\.UI|Windows\.UI\.Xaml|WebView2"; then
+            echo "Forbidden UI dependency imported in senkey_tsf.dll!"
+            exit 1
+          fi
+
+  windows-build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            rust_target: x86_64-pc-windows-msvc
+          - arch: ARM64
+            rust_target: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - uses: microsoft/setup-msbuild@v2
+      - uses: nuget/setup-nuget@v2
+      - name: Build Rust DLLs and Tray Host
+        run: cargo build --release --target ${{ matrix.rust_target }} -p senkey-settings -p senkey-tsf -p senkey-tray
+      - name: Run Rust tests (x64 host)
+        if: matrix.arch == 'x64'
+        run: cargo test -p senkey-engine -p senkey-converter -p senkey-gaming -p senkey-settings -p senkey-tsf -p senkey-tray -p senkey-regression
+      - name: Restore NuGet & Build SenKey.WinUI (${{ matrix.arch }})
+        run: |
+          nuget restore ui/SenKey.WinUI/SenKey.WinUI.sln
+          msbuild ui/SenKey.WinUI/SenKey.WinUI.sln /p:Configuration=Release /p:Platform=${{ matrix.arch }}
+      - name: Stage artifacts and SHA-256 checksums
+        run: powershell -ExecutionPolicy Bypass -File installer/build-windows.ps1 -Arch ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: senkey-${{ matrix.arch }}
+          path: installer/dist/${{ matrix.arch }}

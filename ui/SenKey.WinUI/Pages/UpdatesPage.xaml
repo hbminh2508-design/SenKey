@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="SenKey.WinUI.UpdatesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="820">
+            <TextBlock Text="Cập nhật" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="SenKey hoạt động hoàn toàn offline mặc định. Chỉ kiểm tra GitHub Releases khi người dùng chủ động yêu cầu và luôn xác minh chữ ký SHA-256." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Name="CurrentVerText" Text="Phiên bản hiện tại: 0.1.0" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBox x:Name="ReleaseJsonBox" Header="Dữ liệu GitHub Release JSON (kiểm tra ngoại tuyến hoặc dán từ API)" AcceptsReturn="True" Height="110" PlaceholderText="{}{ &quot;tag_name&quot;: &quot;v0.2.0&quot;, ... }" />
+                    <Button Content="Phân tích phiên bản &amp; trích xuất SHA-256" Style="{ThemeResource AccentButtonStyle}" Click="VerifyRelease_Click" />
+                    <TextBlock x:Name="UpdateResultText" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Kiểm tra tính toàn vẹn tệp cài đặt tải về" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBox x:Name="InstallerPathBox" Header="Đường dẫn tệp cài đặt (.msi / .exe)" />
+                    <TextBox x:Name="ExpectedShaBox" Header="SHA-256 kỳ vọng (64 ký tự hex)" />
+                    <Button Content="Xác minh SHA-256" Click="VerifyFile_Click" />
+                    <TextBlock x:Name="FileVerifyText" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

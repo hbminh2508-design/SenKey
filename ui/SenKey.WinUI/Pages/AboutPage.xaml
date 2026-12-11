@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="SenKey.WinUI.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="820">
+            <TextBlock Text="Giới thiệu" Style="{ThemeResource TitleTextBlockStyle}" />
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="AboutVersionTitle" Text="SenKey v0.1.0" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="Bộ gõ tiếng Việt mã nguồn mở thế hệ mới cho Windows 11 (x64 &amp; ARM64), sử dụng kiến trúc Rust-first, Windows Text Services Framework (TSF) và giao diện WinUI 3 nguyên bản." TextWrapping="Wrap" />
+                    <TextBlock Text="Quyền riêng tư: SenKey hoạt động hoàn toàn offline, không chứa telemetry và không thu thập nội dung bạn gõ." FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="Giấy phép &amp; Mã nguồn gốc: GPL-3.0-or-later. Kế thừa quy tắc xử lý tiếng Việt từ X-UniKey 1.0.4 và chuyển mã UVConverter 1.1.3b (tác giả Phạm Kim Long), viết lại an toàn bộ nhớ bằng Rust." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

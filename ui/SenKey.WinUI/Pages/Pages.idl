@@ -1,0 +1,42 @@
+namespace SenKey.WinUI {
+    [default_interface]
+    runtimeclass OverviewPage : Microsoft.UI.Xaml.Controls.Page {
+        OverviewPage();
+    }
+    [default_interface]
+    runtimeclass InputPage : Microsoft.UI.Xaml.Controls.Page {
+        InputPage();
+    }
+    [default_interface]
+    runtimeclass GamingModePage : Microsoft.UI.Xaml.Controls.Page {
+        GamingModePage();
+    }
+    [default_interface]
+    runtimeclass AppCompatPage : Microsoft.UI.Xaml.Controls.Page {
+        AppCompatPage();
+    }
+    [default_interface]
+    runtimeclass MacrosPage : Microsoft.UI.Xaml.Controls.Page {
+        MacrosPage();
+    }
+    [default_interface]
+    runtimeclass ToolsPage : Microsoft.UI.Xaml.Controls.Page {
+        ToolsPage();
+    }
+    [default_interface]
+    runtimeclass AppearancePage : Microsoft.UI.Xaml.Controls.Page {
+        AppearancePage();
+    }
+    [default_interface]
+    runtimeclass SettingsPage : Microsoft.UI.Xaml.Controls.Page {
+        SettingsPage();
+    }
+    [default_interface]
+    runtimeclass UpdatesPage : Microsoft.UI.Xaml.Controls.Page {
+        UpdatesPage();
+    }
+    [default_interface]
+    runtimeclass AboutPage : Microsoft.UI.Xaml.Controls.Page {
+        AboutPage();
+    }
+}

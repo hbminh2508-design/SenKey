@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="SenKey.WinUI.AppCompatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="860">
+            <TextBlock Text="Tương thích ứng dụng" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Ghi nhớ trạng thái VIE/ENG và kiểu gõ riêng cho từng ứng dụng (VS Code, Office, Discord, Trình duyệt, Terminal...)." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="12">
+                    <ToggleSwitch x:Name="RememberPerAppSwitch" Header="Tự động chuyển đổi trạng thái VIE/ENG theo từng ứng dụng" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="AppExeBox" Header="Tên tiến trình (.exe)" PlaceholderText="code.exe" Width="220" />
+                        <ComboBox x:Name="AppModeCombo" Header="Trạng thái" SelectedIndex="0" Width="160">
+                            <ComboBoxItem Content="Tiếng Việt (VIE)" Tag="VIE" />
+                            <ComboBoxItem Content="Tiếng Anh (ENG)" Tag="ENG" />
+                        </ComboBox>
+                        <Button Content="Lưu ứng dụng" Style="{ThemeResource AccentButtonStyle}" Click="SaveAppPref_Click" VerticalAlignment="Bottom" />
+                    </StackPanel>
+                    <ListView x:Name="PerAppList" MaxHeight="200" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Xóa ứng dụng chọn" Click="RemoveAppPref_Click" />
+                        <Button Content="Quét bộ gõ xung đột hệ thống" Click="ScanConflicts_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="ConflictsOutputText" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

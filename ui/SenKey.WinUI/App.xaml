@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="SenKey.WinUI.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Windows 11 Settings Fluent Blue Accent Palette -->
+            <Color x:Key="SystemAccentColor">#FF0067C0</Color>
+            <SolidColorBrush x:Key="SenKeyAccentBrush" Color="#FF0067C0" />
+            <SolidColorBrush x:Key="SenKeyAccentDarkBrush" Color="#FF4CC2FF" />
+            <CornerRadius x:Key="SenKeyCardCornerRadius">8</CornerRadius>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="SenKey.WinUI.GamingModePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="880">
+            <TextBlock Text="Smart Gaming Mode" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Giữ nguyên trạng thái VIE mà không can thiệp phím WASD, tổ hợp phím điều khiển, hoặc trạng thái giữ phím. Không hook/inject tiến trình game." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="12">
+                    <ToggleSwitch x:Name="GamingGlobalSwitch" Header="Bật Smart Gaming Mode toàn cục" />
+                    <ComboBox x:Name="DefaultPolicyCombo" Header="Chính sách mặc định khi phát hiện game" HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="SmartAuto — Bảo toàn điều khiển, tự gõ tiếng Việt trong ô chat IME" Tag="SmartAuto" />
+                        <ComboBoxItem Content="StrictPassthrough — Truyền thẳng 100% phím thô cho game" Tag="StrictPassthrough" />
+                        <ComboBoxItem Content="ChatHotkeyTriggered — Bật gõ tiếng Việt khi mở chat (Enter)" Tag="ChatHotkeyTriggered" />
+                        <ComboBoxItem Content="NormalVietnamese — Gõ bình thường như desktop" Tag="NormalVietnamese" />
+                    </ComboBox>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="NewProcessBox" PlaceholderText="ten_game.exe" Width="260" />
+                        <Button Content="Thêm cấu hình game" Click="AddProfile_Click" />
+                        <Button Content="Lưu Gaming Mode" Style="{ThemeResource AccentButtonStyle}" Click="SaveGaming_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Danh sách cấu hình theo game" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <ListView x:Name="ProfilesList" MaxHeight="220" SelectionMode="Single" />
+                    <Button Content="Xóa cấu hình đang chọn" Click="RemoveProfile_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Mô phỏng kiểm thử Gaming Engine (senkey_gaming_evaluate)" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="SimProcessBox" Text="VALORANT-Win64-Shipping.exe" Width="240" Header="Tiến trình" />
+                        <TextBox x:Name="SimVkBox" Text="87" Width="90" Header="VK (87=W)" />
+                        <ComboBox x:Name="SimCtxCombo" Header="Ngữ cảnh TSF" SelectedIndex="2">
+                            <ComboBoxItem Content="EditableIme (0)" />
+                            <ComboBoxItem Content="Gameplay (1)" />
+                            <ComboBoxItem Content="Unknown (2)" />
+                        </ComboBox>
+                        <Button Content="Kiểm tra quyết định" Click="EvaluateSim_Click" VerticalAlignment="Bottom" />
+                    </StackPanel>
+                    <TextBlock x:Name="SimResultText" Foreground="{StaticResource SenKeyAccentBrush}" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

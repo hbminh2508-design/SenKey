@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="SenKey.WinUI.MacrosPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="860">
+            <TextBlock Text="Gõ tắt thông minh" Style="{ThemeResource TitleTextBlockStyle}" />
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="12">
+                    <ToggleSwitch x:Name="MacroEnabledSwitch" Header="Bật gõ tắt khi gõ tiếng Việt" />
+                    <ToggleSwitch x:Name="AlwaysMacroSwitch" Header="Cho phép gõ tắt ngay cả khi ở chế độ Tiếng Anh (ENG)" />
+                    <ToggleSwitch x:Name="SmartCaseSwitch" Header="Giữ nguyên định dạng viết hoa thông minh (Vn -> Việt nam, VN -> VIỆT NAM)" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="TriggerBox" Header="Từ viết tắt" PlaceholderText="vn" Width="180" />
+                        <TextBox x:Name="ExpansionBox" Header="Cụm từ thay thế" PlaceholderText="Việt Nam" Width="340" />
+                        <Button Content="Thêm mục gõ tắt" Style="{ThemeResource AccentButtonStyle}" Click="AddMacro_Click" VerticalAlignment="Bottom" />
+                    </StackPanel>
+                    <ListView x:Name="MacrosList" MaxHeight="240" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Xóa mục đang chọn" Click="RemoveMacro_Click" />
+                        <Button Content="Lưu tùy chọn Gõ tắt" Click="SaveOptions_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

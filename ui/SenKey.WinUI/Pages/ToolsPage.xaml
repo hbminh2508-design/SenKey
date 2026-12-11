@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="SenKey.WinUI.ToolsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="16" MaxWidth="860">
+            <TextBlock Text="Công cụ" Style="{ThemeResource TitleTextBlockStyle}" />
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Chuyển đổi bảng mã Tiếng Việt (UVConverter Rust — 19 bảng mã)" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <ComboBox x:Name="FromCharsetCombo" Header="Nguồn" Width="210" SelectedIndex="0">
+                            <ComboBoxItem Content="UTF-8" />
+                            <ComboBoxItem Content="UNICODE" />
+                            <ComboBoxItem Content="UNI-COMP" />
+                            <ComboBoxItem Content="WINCP-1258" />
+                            <ComboBoxItem Content="VIQR" />
+                            <ComboBoxItem Content="UVIQR" />
+                            <ComboBoxItem Content="TCVN3" />
+                            <ComboBoxItem Content="VNI-WIN" />
+                            <ComboBoxItem Content="VISCII" />
+                            <ComboBoxItem Content="VPS" />
+                            <ComboBoxItem Content="BKHCM1" />
+                            <ComboBoxItem Content="BKHCM2" />
+                            <ComboBoxItem Content="VIETWARE-F" />
+                            <ComboBoxItem Content="VIETWARE-X" />
+                            <ComboBoxItem Content="VNI-MAC" />
+                            <ComboBoxItem Content="ISC" />
+                            <ComboBoxItem Content="NCR-DEC" />
+                            <ComboBoxItem Content="NCR-HEX" />
+                            <ComboBoxItem Content="UNI-CSTRING" />
+                        </ComboBox>
+                        <ComboBox x:Name="ToCharsetCombo" Header="Đích" Width="210" SelectedIndex="4">
+                            <ComboBoxItem Content="UTF-8" />
+                            <ComboBoxItem Content="UNICODE" />
+                            <ComboBoxItem Content="UNI-COMP" />
+                            <ComboBoxItem Content="WINCP-1258" />
+                            <ComboBoxItem Content="VIQR" />
+                            <ComboBoxItem Content="UVIQR" />
+                            <ComboBoxItem Content="TCVN3" />
+                            <ComboBoxItem Content="VNI-WIN" />
+                            <ComboBoxItem Content="VISCII" />
+                            <ComboBoxItem Content="VPS" />
+                            <ComboBoxItem Content="BKHCM1" />
+                            <ComboBoxItem Content="BKHCM2" />
+                            <ComboBoxItem Content="VIETWARE-F" />
+                            <ComboBoxItem Content="VIETWARE-X" />
+                            <ComboBoxItem Content="VNI-MAC" />
+                            <ComboBoxItem Content="ISC" />
+                            <ComboBoxItem Content="NCR-DEC" />
+                            <ComboBoxItem Content="NCR-HEX" />
+                            <ComboBoxItem Content="UNI-CSTRING" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <CheckBox x:Name="ToUpperCheck" Content="CHỮ HOA" />
+                        <CheckBox x:Name="ToLowerCheck" Content="chữ thường" />
+                        <CheckBox x:Name="RemoveToneCheck" Content="Bỏ dấu tiếng Việt" />
+                    </StackPanel>
+                    <TextBox x:Name="ConvertInputBox" Header="Văn bản nguồn" AcceptsReturn="True" Height="88" Text="Cộng hòa xã hội chủ nghĩa Việt Nam" />
+                    <Button Content="Chuyển mã ngay" Style="{ThemeResource AccentButtonStyle}" Click="Convert_Click" />
+                    <TextBox x:Name="ConvertOutputBox" Header="Kết quả chuyển đổi" AcceptsReturn="True" Height="88" IsReadOnly="True" />
+                </StackPanel>
+            </Border>
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Sao lưu và khôi phục cấu hình (Xác minh SHA-256)" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBox x:Name="BackupPathBox" Header="Đường dẫn tệp sao lưu (.json)" PlaceholderText="C:\Users\...\senkey-backup.json" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Xuất bản sao lưu" Click="ExportBackup_Click" />
+                        <Button Content="Khôi phục từ tệp" Click="ImportBackup_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="BackupStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

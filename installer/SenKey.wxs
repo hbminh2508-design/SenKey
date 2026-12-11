@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="SenKey Vietnamese Input Method"
+    Manufacturer="SenKey Contributors"
+    Version="0.1.0.0"
+    UpgradeCode="8D4E2B61-1A7C-4F55-9D38-B6A214E09F12"
+    Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="Phiên bản SenKey mới hơn đã được cài đặt trên máy." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="SenKey">
+        <Component Id="CoreBinaries" Guid="E129C4A0-6F34-43A2-A170-7C85B40F1D21">
+          <File Id="SenKeyTsfDll" Source="$(var.RustDistDir)\senkey_tsf.dll" KeyPath="yes" />
+          <File Id="SenKeySettingsDll" Source="$(var.RustDistDir)\senkey_settings.dll" />
+          <File Id="SenKeyTrayExe" Source="$(var.RustDistDir)\senkey-tray.exe" />
+          <File Id="SenKeyWinUiExe" Source="$(var.WinUiDistDir)\SenKey.WinUI.exe" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="SenKey">
+        <Component Id="StartMenuShortcut" Guid="C47A91D2-3E58-49F0-B68C-54E3A91C0B73">
+          <Shortcut
+            Id="SenKeySettingsShortcut"
+            Name="SenKey Settings"
+            Description="Cài đặt bộ gõ tiếng Việt SenKey"
+            Target="[INSTALLFOLDER]SenKey.WinUI.exe"
+            WorkingDirectory="INSTALLFOLDER" />
+          <RemoveFolder Id="CleanStartMenuFolder" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\SenKey" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="ProductFeature" Title="SenKey IME" Level="1">
+      <ComponentRef Id="CoreBinaries" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <CustomAction
+      Id="StopTrayBeforeUninstall"
+      Directory="INSTALLFOLDER"
+      ExeCommand="taskkill.exe /F /IM senkey-tray.exe"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore" />
+
+    <CustomAction
+      Id="RegisterSenKeyTsf"
+      Directory="INSTALLFOLDER"
+      ExeCommand="regsvr32.exe /s &quot;[INSTALLFOLDER]senkey_tsf.dll&quot;"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check" />
+
+    <CustomAction
+      Id="UnregisterSenKeyTsf"
+      Directory="INSTALLFOLDER"
+      ExeCommand="regsvr32.exe /s /u &quot;[INSTALLFOLDER]senkey_tsf.dll&quot;"
+      Execute="deferred"
+      Impersonate="no"
+      Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="StopTrayBeforeUninstall" Before="RemoveFiles" Condition="Installed" />
+      <Custom Action="UnregisterSenKeyTsf" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot;" />
+      <Custom Action="RegisterSenKeyTsf" After="InstallFiles" Condition="NOT Installed OR UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>
