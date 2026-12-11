@@ -172,7 +172,9 @@ impl TsfSessionController {
         let old_per_app_mode = self.current_app_preference().map(|pref| pref.viet_mode);
         self.config = config;
         let per_app_mode = self.current_app_preference().map(|pref| pref.viet_mode);
-        if old_per_app_mode != per_app_mode || old_default != self.config.input.viet_enabled_by_default {
+        if old_per_app_mode != per_app_mode
+            || old_default != self.config.input.viet_enabled_by_default
+        {
             self.viet_enabled = per_app_mode.unwrap_or(self.config.input.viet_enabled_by_default);
         }
         self.gaming.enabled = self.config.gaming.enabled;
@@ -210,7 +212,9 @@ impl TsfSessionController {
             self.gaming.on_focus_changed(&basename);
             self.viet_enabled = self
                 .current_app_preference()
-                .map_or(self.config.input.viet_enabled_by_default, |pref| pref.viet_mode);
+                .map_or(self.config.input.viet_enabled_by_default, |pref| {
+                    pref.viet_mode
+                });
             self.refresh_context_engines();
         }
 
@@ -346,7 +350,8 @@ impl TsfSessionController {
 
     fn get_or_create_context_mut(&mut self, context_id: usize) -> &mut ContextSession {
         let method = self.effective_input_method();
-        let context = self.contexts
+        let context = self
+            .contexts
             .entry(context_id)
             .or_insert_with(|| ContextSession::new(&self.config, method));
         if context.config_changed && context.active_composition.is_empty() {
@@ -357,7 +362,11 @@ impl TsfSessionController {
     }
 }
 
-fn apply_config_to_engine(engine: &mut SenKeyEngine, cfg: &SenKeyConfig, method: InputMethodConfig) {
+fn apply_config_to_engine(
+    engine: &mut SenKeyEngine,
+    cfg: &SenKeyConfig,
+    method: InputMethodConfig,
+) {
     engine.viet_key = cfg.input.viet_enabled_by_default;
     engine.set_input_method(map_input_method(method));
     engine.options.modern_style = matches!(cfg.input.tone_style, ToneStyleConfig::Modern);
