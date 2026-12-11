@@ -110,8 +110,11 @@ mod tests {
         }
     }
 
+    static CPP_UK_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn differential_telex_corpus_vs_cpp_unikey() {
+        let _cpp_guard = CPP_UK_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let corpus = [
             "Tieesng Vieejt ",
             "Xin chaof thees gioowis ",
@@ -154,6 +157,7 @@ mod tests {
 
     #[test]
     fn differential_vni_and_viqr_and_nfd_vs_cpp_unikey() {
+        let _cpp_guard = CPP_UK_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let vni_cases = [
             "Tie6ng1 Vie6t5 ",
             "d9u7o7c5 thu7o7ng3 hoa2 thuy3 ",
@@ -201,6 +205,7 @@ mod tests {
 
     #[test]
     fn differential_macros_vs_cpp_unikey() {
+        let _cpp_guard = CPP_UK_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let mut rust = SenKeyEngine::new();
         rust.options.macro_enabled = true;
         rust.macros.insert("vn", "Việt Nam");
