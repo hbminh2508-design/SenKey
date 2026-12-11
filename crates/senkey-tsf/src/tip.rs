@@ -519,4 +519,3 @@ impl ITfCompositionSink_Impl for SenKeyTextService_Impl {
         Ok(())
     }
 }
-

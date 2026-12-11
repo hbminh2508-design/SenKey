@@ -36,4 +36,3 @@ Tất cả các thay đổi đáng chú ý của dự án **SenKey** đều đư
 - Loại bỏ lỗi biến tĩnh `usedAsMapChar` dùng chung gây nhiễu ký tự `w` giữa các cửa sổ khác nhau trong `x-unikey 1.0.4`.
 - Sửa lỗi trùng mã `0xC2` (thay bằng `0xC3 -> A4`) và bổ sung nhánh `UkSimpleTelex` bị bỏ sót trong `inputproc.cpp`.
 - Loại bỏ hoàn toàn cơ chế hook `WH_GETMESSAGE`, chèn Backspace giả lập và chiếm dụng clipboard khỏi đường dẫn nhập liệu chính.
-

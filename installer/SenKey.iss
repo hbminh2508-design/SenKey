@@ -40,4 +40,3 @@ Filename: "{app}\senkey-tray.exe"; Flags: nowait postinstall skipifsilent; Descr
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM senkey-tray.exe"; Flags: runhidden; RunOnceId: "KillTray"
 Filename: "regsvr32.exe"; Parameters: "/s /u ""{app}\senkey_tsf.dll"""; Flags: runhidden; RunOnceId: "UnregTsf"
-

@@ -104,4 +104,3 @@ Start-Process .\installer\dist\x64\senkey-tray.exe
 ## Giấy phép & Tài liệu liên quan
 - Phát hành theo giấy phép **GNU General Public License v3.0 or later ([LICENSE](LICENSE))**.
 - Tham khảo kiểm toán giấy phép từng tệp gốc tại [`docs/LICENSES.md`](docs/LICENSES.md), kiến trúc tại [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), bảng lỗi tại [`docs/BUGS.md`](docs/BUGS.md), và hướng dẫn sử dụng tại [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
-

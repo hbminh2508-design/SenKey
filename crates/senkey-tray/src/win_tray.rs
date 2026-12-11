@@ -607,4 +607,3 @@ pub fn run(state: Arc<Mutex<TrayRuntimeState>>) -> i32 {
     }
     0
 }
-
