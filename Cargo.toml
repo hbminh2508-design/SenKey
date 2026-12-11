@@ -3,14 +3,14 @@ resolver = "2"
 members = [
     "crates/senkey-engine",
     "crates/senkey-converter",
-    # "crates/senkey-gaming",
-    # "crates/senkey-settings",
+    "crates/senkey-gaming",
+    "crates/senkey-settings",
     # "crates/senkey-tsf",
     # "crates/senkey-tray",
     "tests/cpp-ref",
     "tests/differential",
-    # "tests/regression",
-    # "tests/fuzz",
+    "tests/regression",
+    "tests/fuzz",
     # "benchmarks",
 ]
 

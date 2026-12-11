@@ -1,0 +1,15 @@
+[package]
+name = "senkey-gaming"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Non-invasive Smart Gaming Mode and key-hold guard for SenKey"
+
+[dependencies]
+serde.workspace = true
+
+[lints]
+workspace = true

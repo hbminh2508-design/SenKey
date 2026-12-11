@@ -1,0 +1,18 @@
+[package]
+name = "senkey-regression"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Regression tests mapped 1:1 to UniKey Windows 10/11 bug tickets and input edge cases"
+
+[dev-dependencies]
+senkey-engine.workspace = true
+senkey-converter.workspace = true
+senkey-gaming.workspace = true
+senkey-settings.workspace = true
+
+[lints]
+workspace = true
