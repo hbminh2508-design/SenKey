@@ -203,7 +203,7 @@ pub fn run(cmd: PortableCommand, bundle_zip: Option<&[u8]>) -> i32 {
     match cmd {
         PortableCommand::Help => {
             show_box(
-                "SenKey Portable v0.1.0",
+                concat!("SenKey Portable v", env!("CARGO_PKG_VERSION")),
                 "Cách dùng:\n\
                  • Chạy trực tiếp: Giải nén, đăng ký TSF, bật System Tray & giao diện WinUI 3.\n\
                  • --silent: Chạy ngầm không mở giao diện hoặc hộp thoại.\n\
@@ -385,7 +385,11 @@ pub fn run(cmd: PortableCommand, bundle_zip: Option<&[u8]>) -> i32 {
                     show_box("SenKey Portable — Lưu ý đăng ký TSF", &note, MB_ICONWARNING);
                 } else if !launched_winui {
                     show_box(
-                        "SenKey v0.1.0 Portable đã sẵn sàng",
+                        concat!(
+                            "SenKey v",
+                            env!("CARGO_PKG_VERSION"),
+                            " Portable đã sẵn sàng"
+                        ),
                         &format!(
                             "SenKey đang chạy ở khay hệ thống (System Tray) và đã đăng ký TSF.\n\n\
                              • Nhấn Win + Space để chọn 'SenKey Vietnamese'.\n\

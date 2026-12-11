@@ -18,7 +18,7 @@
         <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
                 <Image x:Name="TitleBarIcon" Width="20" Height="20" VerticalAlignment="Center" />
-                <TextBlock Text="SenKey v0.1.0 — Cài đặt Bộ gõ Tiếng Việt" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                <TextBlock Text="SenKey" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
 
@@ -27,8 +27,8 @@
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
-            PaneTitle="SenKey"
-            OpenPaneLength="248"
+            PaneDisplayMode="Left"
+            OpenPaneLength="192"
             SelectionChanged="NavView_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Tổng quan" Tag="Overview">
@@ -37,31 +37,31 @@
                 <NavigationViewItem Content="Nhập liệu" Tag="Input">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE765;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Gaming Mode" Tag="GamingMode">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Tương thích ứng dụng" Tag="AppCompat">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE737;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
                 <NavigationViewItem Content="Gõ tắt" Tag="Macros">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE8AC;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Công cụ" Tag="Tools">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xEC7A;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Giao diện" Tag="Appearance">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE790;" /></NavigationViewItem.Icon>
+                <NavigationViewItem Content="Ứng dụng" Tag="AppCompat">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE737;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="Cài đặt" Tag="Settings">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Cập nhật" Tag="Updates">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE896;" /></NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Giới thiệu" Tag="About">
-                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                <NavigationViewItem Content="Chơi game" Tag="GamingMode">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Cài đặt" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                    <NavigationViewItem.MenuItems>
+                        <NavigationViewItem Content="Hệ thống" Tag="Settings" />
+                        <NavigationViewItem Content="Giao diện" Tag="Appearance" />
+                        <NavigationViewItem Content="Cập nhật" Tag="Updates" />
+                        <NavigationViewItem Content="Giới thiệu" Tag="About" />
+                    </NavigationViewItem.MenuItems>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
 
             <Frame x:Name="ContentFrame" Padding="28,20,28,28" />
         </NavigationView>

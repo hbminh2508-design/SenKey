@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SenKey** đều được ghi nhận tại đây theo quy chuẩn [Keep a Changelog](https://keepachangelog.com/) và [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-11
+
+- Áp dụng kiểu gõ đã lưu khi quay lại ứng dụng đang mở. Nếu đang nhập dở, từ tiếp theo sẽ dùng kiểu gõ mới.
+- Tôn trọng thiết lập ghi nhớ theo ứng dụng và hiển thị kiểu gõ riêng đã lưu.
+- Làm gọn Tổng quan, gom tùy chọn nhập liệu nâng cao và thêm câu mẫu để thử Telex hoặc VNI.
+- Cập nhật logo SenKey trên cửa sổ, biểu tượng ứng dụng và tài liệu.
+
 ## [0.1.0] - 2026-12-11
 
 ### Đã thêm mới (Added)

@@ -168,6 +168,14 @@ impl SenKeyTextService {
 }
 
 impl SenKeyTextService_Impl {
+    fn refresh_saved_config(&self) {
+        if let Ok(config) = SenKeyConfig::load_or_default(&SenKeyConfig::default_config_path()) {
+            if let Ok(mut controller) = self.controller.lock() {
+                controller.reload_config(config);
+            }
+        }
+    }
+
     fn activate_internal(&self, ptim: Ref<'_, ITfThreadMgr>, tid: u32) -> Result<()> {
         let mgr = ptim
             .as_ref()
@@ -176,6 +184,7 @@ impl SenKeyTextService_Impl {
 
         *self.thread_mgr.borrow_mut() = Some(mgr.clone());
         *self.client_id.borrow_mut() = tid;
+        self.refresh_saved_config();
 
         let proc_path = SenKeyTextService::current_process_exe();
         if let Ok(mut guard) = self.controller.lock() {
@@ -268,7 +277,13 @@ impl ITfTextInputProcessorEx_Impl for SenKeyTextService_Impl {
 }
 
 impl ITfKeyEventSink_Impl for SenKeyTextService_Impl {
-    fn OnSetFocus(&self, _fforeground: BOOL) -> Result<()> {
+    fn OnSetFocus(&self, fforeground: BOOL) -> Result<()> {
+        if fforeground.as_bool() {
+            self.refresh_saved_config();
+            if let Some(btn) = self.langbar_btn.borrow().as_ref() {
+                btn.notify_mode_changed();
+            }
+        }
         Ok(())
     }
 

@@ -28,9 +28,14 @@ void AppCompatPage::Reload() {
         auto map = cfg.GetNamedObject(L"per_app");
         for (auto const& kv : map) {
             auto pref = kv.Value().GetObject();
-            const hstring line = kv.Key() + L" -> " +
+            hstring line = kv.Key() + L" -> " +
                 (pref.GetNamedBoolean(L"viet_mode", true) ? L"VIE" : L"ENG") +
                 L" (" + pref.GetNamedString(L"charset", L"UTF-8") + L")";
+            if (const auto method = pref.GetNamedValue(L"input_method", nullptr);
+                method && method.ValueType() == JsonValueType::String) {
+                const auto name = method.GetString();
+                line = line + L" · " + (name == L"Vni" ? hstring(L"VNI") : name);
+            }
             PerAppList().Items().Append(box_value(line));
         }
     }
@@ -49,8 +54,10 @@ void AppCompatPage::SaveAppPref_Click(IInspectable const&, RoutedEventArgs const
         pref.SetNamedValue(L"process_name", JsonValue::CreateStringValue(Bridge::ToHString(proc)));
         pref.SetNamedValue(L"viet_mode", JsonValue::CreateBooleanValue(AppModeCombo().SelectedIndex() == 0));
         pref.SetNamedValue(L"charset", JsonValue::CreateStringValue(L"UTF-8"));
-        pref.SetNamedValue(L"input_method", JsonValue::CreateNullValue());
-        perApp.SetNamedValue(Bridge::ToHString(proc), pref);
+        const auto key = Bridge::ToHString(proc);
+        const auto previous = perApp.GetNamedObject(key, JsonObject());
+        pref.SetNamedValue(L"input_method", previous.GetNamedValue(L"input_method", JsonValue::CreateNullValue()));
+        perApp.SetNamedValue(key, pref);
     }
 
     std::string err;

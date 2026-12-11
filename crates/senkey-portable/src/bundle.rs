@@ -315,7 +315,8 @@ mod tests {
         let fallback = resolve_portable_dir(None, Some(Path::new("/tmp/local_app_data")));
         assert_eq!(
             fallback,
-            PathBuf::from("/tmp/local_app_data/SenKey/portable-0.1.0")
+            PathBuf::from("/tmp/local_app_data/SenKey")
+                .join(concat!("portable-", env!("CARGO_PKG_VERSION")))
         );
     }
 }

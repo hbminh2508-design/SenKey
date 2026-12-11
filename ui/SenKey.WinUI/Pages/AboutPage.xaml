@@ -14,10 +14,9 @@
                     </Grid.ColumnDefinitions>
                     <Image x:Name="AboutLogoImage" Grid.Column="0" Width="88" Height="88" VerticalAlignment="Top" />
                     <StackPanel Grid.Column="1" Spacing="10">
-                        <TextBlock x:Name="AboutVersionTitle" Text="SenKey v0.1.0" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                        <TextBlock Text="Bộ gõ tiếng Việt mã nguồn mở thế hệ mới cho Windows 11 (x64 &amp; ARM64), sử dụng kiến trúc Rust-first, Windows Text Services Framework (TSF) và giao diện WinUI 3 nguyên bản." TextWrapping="Wrap" />
-                        <TextBlock Text="Quyền riêng tư: SenKey hoạt động hoàn toàn offline, không chứa telemetry và không thu thập nội dung bạn gõ." FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="Giấy phép &amp; Mã nguồn gốc: GPL-3.0-or-later. Kế thừa quy tắc xử lý tiếng Việt từ X-UniKey 1.0.4 và chuyển mã UVConverter 1.1.3b (tác giả Phạm Kim Long), viết lại an toàn bộ nhớ bằng Rust." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="AboutVersionTitle" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <TextBlock Text="Bộ gõ tiếng Việt mã nguồn mở cho Windows 11. SenKey xử lý phím ngoại tuyến và không thu thập nội dung gõ." TextWrapping="Wrap" />
+                        <TextBlock Text="GPL-3.0-or-later · Kế thừa X-UniKey và UVConverter của Phạm Kim Long." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
             </Border>

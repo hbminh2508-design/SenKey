@@ -45,7 +45,7 @@ std::string SenKeyBridge::DefaultConfigPathUtf8() {
 
 std::string SenKeyBridge::Version() {
     const char* v = senkey_version();
-    return v != nullptr ? std::string(v) : "0.1.0";
+    return v != nullptr ? std::string(v) : std::string();
 }
 
 std::string SenKeyBridge::DefaultConfigJson() {

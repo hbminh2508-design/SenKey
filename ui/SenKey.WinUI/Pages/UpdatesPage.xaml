@@ -10,7 +10,7 @@
 
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
                 <StackPanel Spacing="12">
-                    <TextBlock x:Name="CurrentVerText" Text="Phiên bản hiện tại: 0.1.0" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock x:Name="CurrentVerText" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <TextBox x:Name="ReleaseJsonBox" Header="Dữ liệu GitHub Release JSON (kiểm tra ngoại tuyến hoặc dán từ API)" AcceptsReturn="True" Height="110" PlaceholderText="{}{ &quot;tag_name&quot;: &quot;v0.2.0&quot;, ... }" />
                     <Button Content="Phân tích phiên bản &amp; trích xuất SHA-256" Style="{ThemeResource AccentButtonStyle}" Click="VerifyRelease_Click" />
                     <TextBlock x:Name="UpdateResultText" TextWrapping="Wrap" />

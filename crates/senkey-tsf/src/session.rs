@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use senkey_engine::{InputMethod, OutputEncoding, SenKeyEngine};
 use senkey_gaming::{GamingDecision, ModifierState, SmartGamingEngine, TextInputContext};
 use senkey_settings::config::{
-    InputMethodConfig, OutputEncodingConfig, SenKeyConfig, ToneStyleConfig,
+    InputMethodConfig, OutputEncodingConfig, PerAppPreference, SenKeyConfig, ToneStyleConfig,
 };
 
 /// Virtual-key codes handled explicitly by the TSF session layer.
@@ -89,15 +89,17 @@ impl KeyDisposition {
 pub struct ContextSession {
     pub engine: SenKeyEngine,
     pub active_composition: String,
+    config_changed: bool,
 }
 
 impl ContextSession {
-    fn new(config: &SenKeyConfig) -> Self {
+    fn new(config: &SenKeyConfig, method: InputMethodConfig) -> Self {
         let mut engine = SenKeyEngine::new();
-        apply_config_to_engine(&mut engine, config);
+        apply_config_to_engine(&mut engine, config, method);
         Self {
             engine,
             active_composition: String::new(),
+            config_changed: false,
         }
     }
 }
@@ -163,13 +165,40 @@ impl TsfSessionController {
     }
 
     pub fn reload_config(&mut self, config: SenKeyConfig) {
+        if self.config == config {
+            return;
+        }
+        let old_default = self.config.input.viet_enabled_by_default;
+        let old_per_app_mode = self.current_app_preference().map(|pref| pref.viet_mode);
         self.config = config;
+        let per_app_mode = self.current_app_preference().map(|pref| pref.viet_mode);
+        if old_per_app_mode != per_app_mode
+            || old_default != self.config.input.viet_enabled_by_default
+        {
+            self.viet_enabled = per_app_mode.unwrap_or(self.config.input.viet_enabled_by_default);
+        }
         self.gaming.enabled = self.config.gaming.enabled;
         self.gaming.profiles = self.config.gaming.profiles.clone();
+        self.refresh_context_engines();
+    }
+
+    fn refresh_context_engines(&mut self) {
         for ctx in self.contexts.values_mut() {
-            apply_config_to_engine(&mut ctx.engine, &self.config);
-            ctx.engine.viet_key = self.viet_enabled;
+            ctx.config_changed = true;
         }
+    }
+
+    fn current_app_preference(&self) -> Option<&PerAppPreference> {
+        if !self.config.system.remember_per_app_state {
+            return None;
+        }
+        self.config.get_per_app_preference(&self.current_process)
+    }
+
+    fn effective_input_method(&self) -> InputMethodConfig {
+        self.current_app_preference()
+            .and_then(|pref| pref.input_method)
+            .unwrap_or(self.config.input.method)
     }
 
     /// Updates active process focus, restores per-app VIE/ENG preference if configured,
@@ -181,14 +210,12 @@ impl TsfSessionController {
 
         if process_changed {
             self.gaming.on_focus_changed(&basename);
-            if let Some(pref) = self.config.get_per_app_preference(&basename).cloned() {
-                self.viet_enabled = pref.viet_mode;
-                let sess = self.get_or_create_context_mut(context_id);
-                sess.engine.viet_key = pref.viet_mode;
-                if let Some(im) = pref.input_method {
-                    sess.engine.set_input_method(map_input_method(im));
-                }
-            }
+            self.viet_enabled = self
+                .current_app_preference()
+                .map_or(self.config.input.viet_enabled_by_default, |pref| {
+                    pref.viet_mode
+                });
+            self.refresh_context_engines();
         }
 
         if let Some(sess) = self.contexts.get_mut(&context_id) {
@@ -322,15 +349,26 @@ impl TsfSessionController {
     }
 
     fn get_or_create_context_mut(&mut self, context_id: usize) -> &mut ContextSession {
-        self.contexts
+        let method = self.effective_input_method();
+        let context = self
+            .contexts
             .entry(context_id)
-            .or_insert_with(|| ContextSession::new(&self.config))
+            .or_insert_with(|| ContextSession::new(&self.config, method));
+        if context.config_changed && context.active_composition.is_empty() {
+            apply_config_to_engine(&mut context.engine, &self.config, method);
+            context.config_changed = false;
+        }
+        context
     }
 }
 
-fn apply_config_to_engine(engine: &mut SenKeyEngine, cfg: &SenKeyConfig) {
+fn apply_config_to_engine(
+    engine: &mut SenKeyEngine,
+    cfg: &SenKeyConfig,
+    method: InputMethodConfig,
+) {
     engine.viet_key = cfg.input.viet_enabled_by_default;
-    engine.set_input_method(map_input_method(cfg.input.method));
+    engine.set_input_method(map_input_method(method));
     engine.options.modern_style = matches!(cfg.input.tone_style, ToneStyleConfig::Modern);
     engine.options.output_encoding = match cfg.input.encoding {
         OutputEncodingConfig::UnicodeNfc => OutputEncoding::UnicodeNfc,
@@ -348,7 +386,7 @@ fn apply_config_to_engine(engine: &mut SenKeyEngine, cfg: &SenKeyConfig) {
     for m in &cfg.macros {
         engine.macros.insert(&m.trigger, &m.expansion);
     }
-    if cfg.input.method == InputMethodConfig::Custom {
+    if method == InputMethodConfig::Custom {
         if let Ok(map) = senkey_engine::CustomKeyMap::parse(&cfg.input.custom_keymap_text) {
             engine.set_custom_keymap(&map);
         }
@@ -508,6 +546,54 @@ mod tests {
         }
         assert_eq!(doc.text(), "Tiếng Việt ");
         assert!(doc.composing.is_none());
+    }
+
+    #[test]
+    fn switching_from_vni_to_telex_keeps_the_current_word_and_updates_open_contexts() {
+        let mut cfg = SenKeyConfig::default();
+        cfg.input.method = InputMethodConfig::Vni;
+        let mut ctrl = TsfSessionController::new(cfg.clone());
+        ctrl.on_focus_changed("notepad.exe", 1);
+        let mut doc = MockTsfDoc::default();
+        for ch in "a1".chars() {
+            doc.send_event(&mut ctrl, 1, key_char(ch));
+        }
+        assert_eq!(doc.text(), "á");
+
+        cfg.input.method = InputMethodConfig::Telex;
+        ctrl.reload_config(cfg);
+        for ch in " Tieesng Vieejt 123 ".chars() {
+            doc.send_event(&mut ctrl, 1, key_char(ch));
+        }
+        assert_eq!(doc.text(), "á Tiếng Việt 123 ");
+    }
+
+    #[test]
+    fn per_app_method_applies_to_each_context_and_respects_the_preference_switch() {
+        let mut cfg = SenKeyConfig::default();
+        cfg.set_per_app_preference(PerAppPreference {
+            process_name: "notepad.exe".into(),
+            viet_mode: true,
+            charset: "UTF-8".into(),
+            input_method: Some(InputMethodConfig::Vni),
+        });
+        let mut ctrl = TsfSessionController::new(cfg.clone());
+        ctrl.on_focus_changed("notepad.exe", 0);
+        for context in [1, 2] {
+            let mut doc = MockTsfDoc::default();
+            for ch in "a1 ".chars() {
+                doc.send_event(&mut ctrl, context, key_char(ch));
+            }
+            assert_eq!(doc.text(), "á ");
+        }
+
+        cfg.system.remember_per_app_state = false;
+        ctrl.reload_config(cfg);
+        let mut doc = MockTsfDoc::default();
+        for ch in "as ".chars() {
+            doc.send_event(&mut ctrl, 1, key_char(ch));
+        }
+        assert_eq!(doc.text(), "á ");
     }
 
     #[test]
