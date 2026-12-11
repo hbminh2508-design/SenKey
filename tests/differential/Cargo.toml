@@ -1,0 +1,17 @@
+[package]
+name = "senkey-differential"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Differential verification suite comparing Rust senkey-engine and senkey-converter against unmodified C++ X-UniKey 1.0.4 and UVConverter 1.1.3b"
+
+[dev-dependencies]
+senkey-engine.workspace = true
+senkey-converter.workspace = true
+senkey-cpp-ref.workspace = true
+
+[lints]
+workspace = true

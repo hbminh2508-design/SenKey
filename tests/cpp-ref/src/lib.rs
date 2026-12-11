@@ -303,12 +303,15 @@ pub struct CppVnConvOptions {
     pub remove_tone: bool,
 }
 
+static UVCONV_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub fn cpp_uvconv_convert(
     in_charset: i32,
     out_charset: i32,
     input: &[u8],
     opts: CppVnConvOptions,
 ) -> Result<Vec<u8>, i32> {
+    let _guard = UVCONV_MUTEX.lock().expect("uvconv mutex poisoned");
     let mut cap = input.len().saturating_mul(10).max(256);
     loop {
         let mut out = vec![0u8; cap];

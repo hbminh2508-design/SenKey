@@ -1157,13 +1157,14 @@ impl SenKeyEngine {
         };
 
         if self.used_as_map_char {
-            let mut map_ev = make_map_ev(self.caps_lock_on);
+            let map_ev = make_map_ev(self.caps_lock_on);
             let ret = self.process_map_char(&map_ev);
             if !ret {
                 self.buffer.pop();
                 self.used_as_map_char = false;
-                map_ev.action = KeyAction::HookAll;
-                return self.process_hook(&map_ev);
+                let mut hook_ev = self.input.key_code_to_event(ev.key_code);
+                hook_ev.action = KeyAction::HookAll;
+                return self.process_hook(&hook_ev);
             }
             return ret;
         }
@@ -1622,6 +1623,7 @@ impl SenKeyEngine {
         }
 
         if self.options.auto_restore_english && self.last_word_is_non_vn() {
+            self.out_kind = OutputKind::KeyOutput;
             if let Some((restored_backs, mut restored_text)) = self.restore_key_strokes_internal() {
                 self.key_restored = true;
                 self.output_written = true;
@@ -1688,6 +1690,7 @@ impl SenKeyEngine {
             self.process_append(&sym_ev);
         }
         self.key_restoring = false;
+        self.out_kind = OutputKind::KeyOutput;
 
         Some((backs, restored_text))
     }
