@@ -34,21 +34,62 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
 
+      - name: Setup MSBuild and NuGet for WinUI 3
+        uses: microsoft/setup-msbuild@v2
+      - uses: nuget/setup-nuget@v2
+
       - name: Run native Windows Rust tests
         run: |
           cargo test -p senkey-engine -p senkey-converter -p senkey-gaming -p senkey-settings -p senkey-tsf -p senkey-tray -p senkey-portable -p senkey-regression
 
-      - name: Build native Windows MSVC binaries and embedded portable launcher
+      - name: Build native Rust binaries (senkey_tsf, senkey_settings, senkey-tray)
         run: |
           $ErrorActionPreference = 'Stop'
           cargo build --release --target x86_64-pc-windows-msvc -p senkey-tsf -p senkey-settings -p senkey-tray
           if ($LASTEXITCODE -ne 0) { throw "Failed building base Windows binaries" }
 
-          $rel = Join-Path $PWD "target\x86_64-pc-windows-msvc\release"
-          $env:SENKEY_EMBED_TSF_DLL = Join-Path $rel "senkey_tsf.dll"
-          $env:SENKEY_EMBED_SETTINGS_DLL = Join-Path $rel "senkey_settings.dll"
-          $env:SENKEY_EMBED_TRAY_EXE = Join-Path $rel "senkey-tray.exe"
+      - name: Restore & Build WinUI 3 UI (x64 Release)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          msbuild ui/SenKey.WinUI/SenKey.WinUI.sln /restore /p:Configuration=Release /p:Platform=x64
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild WinUI 3 failed" }
 
+      - name: Bundle WinUI 3 + Rust binaries & build self-contained Portable EXE
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rel = Join-Path $PWD "target\x86_64-pc-windows-msvc\release"
+
+          $uiExe = Get-ChildItem -Path (Join-Path $PWD "ui\SenKey.WinUI") -Recurse -Filter "SenKey.WinUI.exe" |
+            Where-Object { $_.FullName -match "\\x64\\Release\\" } |
+            Select-Object -First 1
+          if (-not $uiExe) { throw "SenKey.WinUI.exe was not produced by MSBuild!" }
+
+          $uiOut = $uiExe.DirectoryName
+          Write-Host "[SenKey] Found SenKey.WinUI.exe at: $uiOut"
+
+          $bundleDir = Join-Path $PWD "bundle_staging"
+          Remove-Item $bundleDir -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $bundleDir | Out-Null
+
+          Get-ChildItem -Path $uiOut -Force | ForEach-Object {
+            if ($_.PSIsContainer) {
+              Copy-Item $_.FullName (Join-Path $bundleDir $_.Name) -Recurse -Force
+            } elseif ($_.Extension -notin @('.pdb', '.lib', '.exp', '.ilk', '.iobj', '.ipdb', '.winmd', '.log', '.recipe', '.lastbuildstate')) {
+              Copy-Item $_.FullName (Join-Path $bundleDir $_.Name) -Force
+            }
+          }
+
+          Copy-Item (Join-Path $rel "senkey_tsf.dll") $bundleDir -Force
+          Copy-Item (Join-Path $rel "senkey_settings.dll") $bundleDir -Force
+          Copy-Item (Join-Path $rel "senkey-tray.exe") $bundleDir -Force
+          Copy-Item "installer\register-tsf.ps1" $bundleDir -Force
+          Copy-Item "installer\unregister-tsf.ps1" $bundleDir -Force
+
+          $bundleZip = Join-Path $PWD "bundle.zip"
+          Remove-Item $bundleZip -Force -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$bundleDir\*" -DestinationPath $bundleZip -CompressionLevel Optimal -Force
+
+          $env:SENKEY_EMBED_BUNDLE_ZIP = $bundleZip
           cargo build --release --target x86_64-pc-windows-msvc -p senkey-portable
           if ($LASTEXITCODE -ne 0) { throw "Failed building senkey-portable.exe" }
 
@@ -58,6 +99,7 @@ jobs:
           $tag = $env:RELEASE_TAG
           $ver = $tag.TrimStart('v')
           $rel = Join-Path $PWD "target\x86_64-pc-windows-msvc\release"
+          $bundleDir = Join-Path $PWD "bundle_staging"
 
           $dist = Join-Path $PWD "release-dist"
           $smoke = Join-Path $PWD "smoke_out"
@@ -74,14 +116,25 @@ jobs:
           $proc = Start-Process -FilePath $exePath -ArgumentList @("--extract", "`"$smoke`"", "--silent") -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Portable smoke extraction exited with code $($proc.ExitCode)" }
 
-          foreach ($fname in @("senkey_tsf.dll", "senkey_settings.dll", "senkey-tray.exe", "register-tsf.ps1", "unregister-tsf.ps1")) {
+          foreach ($fname in @(
+            "senkey_tsf.dll",
+            "senkey_settings.dll",
+            "senkey-tray.exe",
+            "SenKey.WinUI.exe",
+            "register-tsf.ps1",
+            "unregister-tsf.ps1",
+            "Assets\SenKeyLogo.png",
+            "Assets\SenKeyIcon.png",
+            "Assets\TrayVie.png",
+            "Assets\TrayEng.png"
+          )) {
             $extractedFile = Join-Path $smoke $fname
             if (-not (Test-Path -LiteralPath $extractedFile)) {
               throw "Missing extracted file: $extractedFile"
             }
           }
-          foreach ($bin in @("senkey_tsf.dll", "senkey_settings.dll", "senkey-tray.exe")) {
-            $h1 = (Get-FileHash (Join-Path $rel $bin) -Algorithm SHA256).Hash
+          foreach ($bin in @("senkey_tsf.dll", "senkey_settings.dll", "senkey-tray.exe", "SenKey.WinUI.exe")) {
+            $h1 = (Get-FileHash (Join-Path $bundleDir $bin) -Algorithm SHA256).Hash
             $h2 = (Get-FileHash (Join-Path $smoke $bin) -Algorithm SHA256).Hash
             if ($h1 -ne $h2) { throw "SHA-256 mismatch for extracted $bin ($h1 != $h2)" }
           }
@@ -90,11 +143,7 @@ jobs:
           Remove-Item $zipStaging -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path $zipStaging | Out-Null
           Copy-Item $exePath $zipStaging -Force
-          Copy-Item (Join-Path $rel "senkey_tsf.dll") $zipStaging -Force
-          Copy-Item (Join-Path $rel "senkey_settings.dll") $zipStaging -Force
-          Copy-Item (Join-Path $rel "senkey-tray.exe") $zipStaging -Force
-          Copy-Item "installer\register-tsf.ps1" $zipStaging -Force
-          Copy-Item "installer\unregister-tsf.ps1" $zipStaging -Force
+          Copy-Item "$bundleDir\*" $zipStaging -Recurse -Force
           Copy-Item "README.md" $zipStaging -Force
           Copy-Item "LICENSE" $zipStaging -Force
 
@@ -111,23 +160,27 @@ jobs:
           )
 
           $notesTemplate = @'
-          # SenKey __TAG__ — First Public Release (Portable Windows x64)
+          # SenKey __TAG__ — Portable Windows x64 Release (with WinUI 3 UI)
 
-          **SenKey** là bộ gõ tiếng Việt mã nguồn mở thế hệ mới dành cho Windows 11, kế thừa thuật toán **X-UniKey 1.0.4** và chuyển mã **UVConverter 1.1.3b**, viết lại bằng **Rust (`#![forbid(unsafe_code)]`)** trên nền tảng **Windows Text Services Framework (TSF)** và **Smart Gaming Mode**.
+          **SenKey** là bộ gõ tiếng Việt mã nguồn mở thế hệ mới dành cho Windows 11, kế thừa thuật toán **X-UniKey 1.0.4** và chuyển mã **UVConverter 1.1.3b**, viết lại bằng **Rust (`#![forbid(unsafe_code)]`)** trên nền tảng **Windows Text Services Framework (TSF)**, **Smart Gaming Mode** và giao diện **C++/WinRT + WinUI 3** nguyên bản.
 
-          ## Tệp phát hành đính kèm (Native Windows MSVC x64, Static CRT)
+          ## Tệp phát hành đính kèm (Native Windows x64)
 
-          - **`__EXE_NAME__`** *(__EXE_SIZE__ MiB — portable độc lập, không cần cài VC++ Redistributable)*:
-            - Nhúng sẵn `senkey_tsf.dll`, `senkey_settings.dll`, `senkey-tray.exe` và kịch bản TSF.
-            - Nhấn đúp để tự giải nén vào `SenKeyData` (hoặc `%LOCALAPPDATA%\SenKey\portable-__VER__`), đăng ký COM TSF (`regsvr32 /s`, tự dự phòng `HKCU` nếu không có quyền Admin) và khởi chạy khay hệ thống (`senkey-tray.exe`).
-            - Tham số CLI: `--silent`, `--unregister` (dừng Tray và gỡ đăng ký TSF sạch sẽ), `--extract <thư_mục> [--silent]`, `--help`.
-          - **`__ZIP_NAME__`** *(__ZIP_SIZE__ MiB)*: Gồm tệp portable `.exe`, các DLL/EXE rời, `register-tsf.ps1`, `unregister-tsf.ps1`, `README.md`, `LICENSE`.
+          - **`__EXE_NAME__`** *(__EXE_SIZE__ MiB — portable tự đóng gói gồm lõi TSF + Tray + Giao diện WinUI 3 + Windows App SDK)*:
+            - Nhúng đầy đủ `senkey_tsf.dll`, `senkey_settings.dll`, `senkey-tray.exe`, `SenKey.WinUI.exe` cùng biểu tượng SenKey (`V` đỏ / `E` xanh) và kịch bản TSF.
+            - Khi chạy lần đầu sẽ tự giải nén vào `SenKeyData` (hoặc `%LOCALAPPDATA%\SenKey\portable-__VER__`), yêu cầu UAC **một lần** để đăng ký COM TSF (`HKLM\...\CTF`) kèm quyền đọc cho ứng dụng Windows 11 (`icacls *S-1-15-2-1`), sau đó tự mở khay hệ thống và giao diện **SenKey WinUI 3**.
+            - Nếu hủy UAC, ứng dụng vẫn mở bình thường và cho phép nhấn **"Đăng ký TSF (Admin)"** ngay trên trang **Tổng quan** hoặc menu chuột phải khay hệ thống.
+            - Tham số CLI: `--silent` (chạy ngầm không hiện cửa sổ), `--unregister` (dừng ứng dụng và gỡ đăng ký TSF sạch sẽ), `--extract <thư_mục> [--silent]`, `--help`.
+          - **`__ZIP_NAME__`** *(__ZIP_SIZE__ MiB)*: Gồm tệp portable `.exe` và toàn bộ thư mục nhị phân rời + tài nguyên.
           - **`SHA256SUMS.txt`**: Mã băm SHA-256 kiểm tra toàn vẹn.
 
           ## Xác minh & Lưu ý trạng thái
 
-          - **Đã biên dịch & kiểm thử trên `windows-latest` (`x86_64-pc-windows-msvc`)**: toàn bộ bộ kiểm thử Rust workspace và kiểm thử giải nén thực tế (`__EXE_NAME__ --extract ... --silent`) khớp chính xác SHA-256 của từng tệp nhị phân.
-          - **Lưu ý giao diện WinUI 3 (`SenKey.WinUI.exe`)**: Mã nguồn C++20/C++/WinRT + WinUI 3 nằm trong `ui/SenKey.WinUI/` (có thể build bằng MSBuild + Windows App SDK 1.6 qua `installer/build-windows.ps1` hoặc workflow `SenKey CI`). Khi chưa có `SenKey.WinUI.exe` bên cạnh `senkey-tray.exe`, mục **Settings** trên Tray sẽ mở trực tiếp `%APPDATA%\SenKey\config.toml`. Kiểm thử tương tác GUI trên desktop Windows 11 và game thực tế (Valorant, LoL, Roblox, Minecraft, CS2, GTA V) cần chạy trên máy Windows 11 thực tế.
+          - **Đã biên dịch & kiểm thử tự động trên `windows-latest` (`x86_64-pc-windows-msvc` + MSBuild WinUI 3)**:
+            - Toàn bộ bộ test Rust workspace đạt chuẩn.
+            - Đã biên dịch thành công `SenKey.WinUI.exe` (C++/WinRT + Windows App SDK 1.6 unpackaged self-contained).
+            - Đã kiểm thử giải nén thực tế (`__EXE_NAME__ --extract ... --silent`) và đối chiếu khớp chính xác SHA-256 của `senkey_tsf.dll`, `senkey_settings.dll`, `senkey-tray.exe`, `SenKey.WinUI.exe` cùng toàn bộ `Assets\`.
+          - **Cần kiểm thử trực tiếp trên máy người dùng Windows 11**: Tương tác UAC + `Win + Space`, hiển thị WinUI 3 GUI trực tiếp và tương thích từng ứng dụng/game thực tế (Valorant, LoL, Roblox, Minecraft, CS2, GTA V).
 
           ## SHA-256 Checksums
 
@@ -164,9 +217,9 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $exePath $zipPath $sumPath --clobber
             if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
-            gh release edit $tag --title "SenKey $tag (Portable Windows x64)" --notes-file $notesPath
+            gh release edit $tag --title "SenKey $tag (Portable Windows x64 + WinUI 3)" --notes-file $notesPath
             if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
           } else {
-            gh release create $tag $exePath $zipPath $sumPath --title "SenKey $tag (Portable Windows x64)" --notes-file $notesPath
+            gh release create $tag $exePath $zipPath $sumPath --title "SenKey $tag (Portable Windows x64 + WinUI 3)" --notes-file $notesPath
             if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
           }

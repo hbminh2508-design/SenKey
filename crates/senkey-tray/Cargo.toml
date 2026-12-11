@@ -34,5 +34,8 @@ windows = { workspace = true, features = [
 ] }
 windows-core.workspace = true
 
+[build-dependencies]
+winresource.workspace = true
+
 [lints]
 workspace = true

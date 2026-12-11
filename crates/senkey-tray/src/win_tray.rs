@@ -23,21 +23,22 @@ use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE,
     PIPE_WAIT,
 };
-use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject, INFINITE};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT,
 };
 use windows::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
-    NOTIFYICONDATAW,
+    ShellExecuteExW, Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE,
+    NIM_MODIFY, NOTIFYICONDATAW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
-    DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW, PostMessageW, PostQuitMessage,
-    RegisterClassExW, SetForegroundWindow, TrackPopupMenu, TranslateMessage, CW_USEDEFAULT,
-    IDI_APPLICATION, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, TPM_BOTTOMALIGN,
-    TPM_LEFTALIGN, WM_APP, WM_COMMAND, WM_DESTROY, WM_HOTKEY, WM_LBUTTONUP, WM_RBUTTONUP,
-    WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
+    AppendMenuW, CreateIconFromResourceEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
+    DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW,
+    GetSystemMetrics, LoadIconW, PostMessageW, PostQuitMessage, RegisterClassExW,
+    SetForegroundWindow, TrackPopupMenu, TranslateMessage, CW_USEDEFAULT, HICON, IDI_APPLICATION,
+    LR_DEFAULTCOLOR, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, MSG, SM_CXSMICON,
+    SM_CYSMICON, SW_HIDE, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_APP, WM_COMMAND, WM_DESTROY,
+    WM_HOTKEY, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
 };
 use windows_core::PCWSTR;
 
@@ -57,6 +58,10 @@ const IDM_IM_SIMPLE_TELEX: usize = 1004;
 const IDM_OPEN_SETTINGS: usize = 1005;
 const IDM_RELOAD_CONFIG: usize = 1006;
 const IDM_EXIT: usize = 1007;
+const IDM_REGISTER_TSF: usize = 1008;
+
+static TRAY_VIE_PNG: &[u8] = include_bytes!("../../../assets/tray-vie.png");
+static TRAY_ENG_PNG: &[u8] = include_bytes!("../../../assets/tray-eng.png");
 
 fn to_wide_nul(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -71,9 +76,22 @@ fn fill_tip(buf: &mut [u16; 128], text: &str) {
 
 struct WindowUserData {
     state: Arc<Mutex<TrayRuntimeState>>,
+    icon_vie: Option<HICON>,
+    icon_eng: Option<HICON>,
 }
 
-unsafe fn get_state_arc(hwnd: HWND) -> Option<Arc<Mutex<TrayRuntimeState>>> {
+fn create_icon_from_png(png_bytes: &[u8]) -> Option<HICON> {
+    // SAFETY: Standard Win32 metrics query with no out-pointers.
+    let (cx, cy) = unsafe {
+        let w = GetSystemMetrics(SM_CXSMICON);
+        let h = GetSystemMetrics(SM_CYSMICON);
+        (if w > 0 { w } else { 16 }, if h > 0 { h } else { 16 })
+    };
+    // SAFETY: `png_bytes` is a valid static PNG image slice and returns an owned HICON.
+    unsafe { CreateIconFromResourceEx(png_bytes, true, 0x0003_0000, cx, cy, LR_DEFAULTCOLOR).ok() }
+}
+
+unsafe fn get_user_data_ptr(hwnd: HWND) -> *const WindowUserData {
     // SAFETY: Caller passes a valid tray HWND managed by `win_tray::run`.
     let raw = unsafe {
         windows::Win32::UI::WindowsAndMessaging::GetWindowLongPtrW(
@@ -81,26 +99,43 @@ unsafe fn get_state_arc(hwnd: HWND) -> Option<Arc<Mutex<TrayRuntimeState>>> {
             windows::Win32::UI::WindowsAndMessaging::GWLP_USERDATA,
         )
     };
-    if raw == 0 {
+    raw as *const WindowUserData
+}
+
+unsafe fn get_state_arc(hwnd: HWND) -> Option<Arc<Mutex<TrayRuntimeState>>> {
+    // SAFETY: Caller passes a valid tray HWND managed by `win_tray::run`.
+    let ptr = unsafe { get_user_data_ptr(hwnd) };
+    if ptr.is_null() {
         None
     } else {
-        // SAFETY: `raw` is a leaked WindowUserData pointer valid until `WM_DESTROY`.
-        unsafe {
-            let ptr = raw as *const WindowUserData;
-            Some(Arc::clone(&(*ptr).state))
-        }
+        // SAFETY: `ptr` is a leaked WindowUserData pointer valid until `WM_DESTROY`.
+        unsafe { Some(Arc::clone(&(*ptr).state)) }
     }
 }
 
 fn update_tray_icon(hwnd: HWND, state: &TrayRuntimeState, add: bool) {
+    // SAFETY: `hwnd` user data contains owned `icon_vie` and `icon_eng` until `WM_DESTROY`.
+    let custom_icon = unsafe {
+        let ptr = get_user_data_ptr(hwnd);
+        if ptr.is_null() {
+            None
+        } else if state.viet_enabled {
+            (*ptr).icon_vie
+        } else {
+            (*ptr).icon_eng
+        }
+    };
+    // SAFETY: Fallback icon from system module if PNG decode ever fails.
+    let hicon = custom_icon
+        .unwrap_or_else(|| unsafe { LoadIconW(None, IDI_APPLICATION).unwrap_or_default() });
+
     let mut nid = NOTIFYICONDATAW {
         cbSize: core::mem::size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: hwnd,
         uID: 1,
         uFlags: NIF_MESSAGE | NIF_TIP | NIF_ICON,
         uCallbackMessage: WM_TRAY_CALLBACK,
-        // SAFETY: `LoadIconW(None, IDI_APPLICATION)` loads standard system fallback icon.
-        hIcon: unsafe { LoadIconW(None, IDI_APPLICATION).unwrap_or_default() },
+        hIcon: hicon,
         ..Default::default()
     };
     let mode = if state.viet_enabled { "VIE" } else { "ENG" };
@@ -111,19 +146,60 @@ fn update_tray_icon(hwnd: HWND, state: &TrayRuntimeState, add: bool) {
     }
 }
 
-fn launch_winui_settings() {
+fn self_exe_dir() -> Option<PathBuf> {
     let mut exe_buf = [0u16; 1024];
-    // SAFETY: Queries current `senkey-tray.exe` folder to launch sibling `SenKey.WinUI.exe`.
+    // SAFETY: Queries current `senkey-tray.exe` folder.
     let len = unsafe { GetModuleFileNameW(None, &mut exe_buf) } as usize;
-    let target = if len > 0 && len < exe_buf.len() {
-        let self_path = PathBuf::from(String::from_utf16_lossy(&exe_buf[..len]));
-        self_path.parent().map_or_else(
-            || PathBuf::from("SenKey.WinUI.exe"),
-            |p| p.join("SenKey.WinUI.exe"),
-        )
+    if len > 0 && len < exe_buf.len() {
+        PathBuf::from(String::from_utf16_lossy(&exe_buf[..len]))
+            .parent()
+            .map(PathBuf::from)
     } else {
-        PathBuf::from("SenKey.WinUI.exe")
-    };
+        None
+    }
+}
+
+fn spawn_register_tsf_elevated() {
+    std::thread::spawn(|| {
+        let Some(dir) = self_exe_dir() else {
+            return;
+        };
+        let dll = dir.join("senkey_tsf.dll");
+        if !dll.exists() {
+            return;
+        }
+        let dir_str = dir.to_string_lossy();
+        let dll_str = dll.to_string_lossy();
+        let params =
+            format!("/C icacls \"{dir_str}\" /grant \"*S-1-15-2-1:(OI)(CI)(RX)\" /T >nul & regsvr32 /s \"{dll_str}\"");
+        let verb_w = to_wide_nul("runas");
+        let file_w = to_wide_nul("cmd.exe");
+        let params_w = to_wide_nul(&params);
+        let mut sei = SHELLEXECUTEINFOW {
+            cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOCLOSEPROCESS,
+            lpVerb: PCWSTR::from_raw(verb_w.as_ptr()),
+            lpFile: PCWSTR::from_raw(file_w.as_ptr()),
+            lpParameters: PCWSTR::from_raw(params_w.as_ptr()),
+            nShow: SW_HIDE.0,
+            ..Default::default()
+        };
+        // SAFETY: Invokes elevated `cmd.exe` via UAC `runas` with NUL-terminated UTF-16 strings.
+        if unsafe { ShellExecuteExW(&mut sei) }.is_ok() && !sei.hProcess.is_invalid() {
+            // SAFETY: Waits for elevated helper to exit and closes the process handle.
+            unsafe {
+                let _ = WaitForSingleObject(sei.hProcess, INFINITE);
+                let _ = CloseHandle(sei.hProcess);
+            }
+        }
+    });
+}
+
+fn launch_winui_settings() {
+    let target = self_exe_dir().map_or_else(
+        || PathBuf::from("SenKey.WinUI.exe"),
+        |p| p.join("SenKey.WinUI.exe"),
+    );
     if target.exists() {
         let _ = Command::new(target).spawn();
         return;
@@ -179,6 +255,11 @@ unsafe fn show_context_menu(hwnd: HWND, state: &TrayRuntimeState) {
                 MF_STRING,
                 IDM_OPEN_SETTINGS,
                 to_wide_nul("Settings (SenKey WinUI)..."),
+            ),
+            (
+                MF_STRING,
+                IDM_REGISTER_TSF,
+                to_wide_nul("Register TSF Input Method (Admin)..."),
             ),
             (
                 MF_STRING,
@@ -289,6 +370,7 @@ unsafe extern "system" fn tray_wnd_proc(
                             guard.set_input_method(InputMethodConfig::SimpleTelex)
                         }
                         IDM_OPEN_SETTINGS => launch_winui_settings(),
+                        IDM_REGISTER_TSF => spawn_register_tsf_elevated(),
                         IDM_RELOAD_CONFIG => {
                             let _ = guard.reload_from_disk();
                             update_tray_icon(hwnd, &guard, false);
@@ -313,7 +395,7 @@ unsafe extern "system" fn tray_wnd_proc(
                 uID: 1,
                 ..Default::default()
             };
-            // SAFETY: Removes tray icon before releasing window user data.
+            // SAFETY: Removes tray icon and destroys owned HICONs before releasing window user data.
             unsafe {
                 let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
                 let _ = UnregisterHotKey(Some(hwnd), HOTKEY_TOGGLE_ID);
@@ -323,7 +405,13 @@ unsafe extern "system" fn tray_wnd_proc(
                     0,
                 );
                 if raw != 0 {
-                    drop(Box::from_raw(raw as *mut WindowUserData));
+                    let boxed = Box::from_raw(raw as *mut WindowUserData);
+                    if let Some(h) = boxed.icon_vie {
+                        let _ = DestroyIcon(h);
+                    }
+                    if let Some(h) = boxed.icon_eng {
+                        let _ = DestroyIcon(h);
+                    }
                 }
                 PostQuitMessage(0);
             }
@@ -474,6 +562,8 @@ pub fn run(state: Arc<Mutex<TrayRuntimeState>>) -> i32 {
 
     let boxed = Box::into_raw(Box::new(WindowUserData {
         state: Arc::clone(&state),
+        icon_vie: create_icon_from_png(TRAY_VIE_PNG),
+        icon_eng: create_icon_from_png(TRAY_ENG_PNG),
     }));
     // SAFETY: Stores heap pointer freed explicitly in `WM_DESTROY`.
     unsafe {

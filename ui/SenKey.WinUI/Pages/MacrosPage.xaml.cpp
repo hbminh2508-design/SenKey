@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "MacrosPage.xaml.h"
+#if __has_include("MacrosPage.g.cpp")
+#include "MacrosPage.g.cpp"
+#endif
 #include "Bridge/SenKeyBridge.h"
 
 using namespace winrt;

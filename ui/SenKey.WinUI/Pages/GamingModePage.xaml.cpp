@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "GamingModePage.xaml.h"
+#if __has_include("GamingModePage.g.cpp")
+#include "GamingModePage.g.cpp"
+#endif
 #include "Bridge/SenKeyBridge.h"
 
 #include <cstdlib>

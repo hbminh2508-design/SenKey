@@ -1,5 +1,5 @@
 #pragma once
-#include "MacrosPage.xaml.g.h"
+#include "MacrosPage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct MacrosPage : MacrosPageT<MacrosPage> {

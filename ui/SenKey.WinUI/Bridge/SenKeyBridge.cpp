@@ -258,4 +258,104 @@ bool SenKeyBridge::SaveConfigObject(const winrt::Windows::Data::Json::JsonObject
     return SaveConfigJson(ToUtf8(obj.Stringify()), errOut);
 }
 
+std::wstring SenKeyBridge::ExeDirectoryW() {
+    wchar_t buf[1024]{};
+    const DWORD len = GetModuleFileNameW(nullptr, buf, static_cast<DWORD>(std::size(buf)));
+    if (len == 0 || len >= std::size(buf)) {
+        return {};
+    }
+    std::wstring path(buf, len);
+    const auto slash = path.find_last_of(L"\\/");
+    return slash != std::wstring::npos ? path.substr(0, slash) : std::wstring{};
+}
+
+std::wstring SenKeyBridge::ResolveAssetPathW(const std::wstring& fileName) {
+    const auto dir = ExeDirectoryW();
+    if (!dir.empty()) {
+        std::filesystem::path candidate = std::filesystem::path(dir) / L"Assets" / fileName;
+        if (std::filesystem::exists(candidate)) {
+            return candidate.wstring();
+        }
+    }
+    return L"ms-appx:///Assets/" + fileName;
+}
+
+std::wstring SenKeyBridge::ResolveAssetUriW(const std::wstring& fileName) {
+    const auto raw = ResolveAssetPathW(fileName);
+    if (raw.rfind(L"ms-appx://", 0) == 0) {
+        return raw;
+    }
+    wchar_t uriBuf[2048]{};
+    DWORD uriLen = static_cast<DWORD>(std::size(uriBuf));
+    if (SUCCEEDED(UrlCreateFromPathW(raw.c_str(), uriBuf, &uriLen, 0))) {
+        return std::wstring(uriBuf);
+    }
+    return L"ms-appx:///Assets/" + fileName;
+}
+
+bool SenKeyBridge::IsTsfRegistered() {
+    HKEY clsidKey = nullptr;
+    const wchar_t* clsidSub = L"Software\\Classes\\CLSID\\{A7C49B12-4F8E-4D1B-9A36-5E71F082D419}\\InprocServer32";
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, clsidSub, 0, KEY_READ, &clsidKey) != ERROR_SUCCESS) {
+        return false;
+    }
+
+    wchar_t regPath[1024]{};
+    DWORD bytes = sizeof(regPath);
+    DWORD regType = 0;
+    const LONG q = RegQueryValueExW(clsidKey, nullptr, nullptr, &regType, reinterpret_cast<LPBYTE>(regPath), &bytes);
+    RegCloseKey(clsidKey);
+    if (q != ERROR_SUCCESS || regType != REG_SZ) {
+        return false;
+    }
+
+    HKEY tipKey = nullptr;
+    const wchar_t* tipSub = L"SOFTWARE\\Microsoft\\CTF\\TIP\\{A7C49B12-4F8E-4D1B-9A36-5E71F082D419}";
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, tipSub, 0, KEY_READ, &tipKey) != ERROR_SUCCESS) {
+        return false;
+    }
+    RegCloseKey(tipKey);
+
+    const std::wstring exeDir = ExeDirectoryW();
+    if (!exeDir.empty()) {
+        const auto localDll = std::filesystem::path(exeDir) / L"senkey_tsf.dll";
+        if (std::filesystem::exists(localDll)) {
+            return _wcsicmp(regPath, localDll.c_str()) == 0;
+        }
+    }
+    return std::filesystem::exists(regPath);
+}
+
+bool SenKeyBridge::RunRegisterTsfElevated(uint32_t& exitCodeOut) {
+    exitCodeOut = 1;
+    const std::wstring dir = ExeDirectoryW();
+    if (dir.empty()) {
+        return false;
+    }
+    const auto dll = std::filesystem::path(dir) / L"senkey_tsf.dll";
+    if (!std::filesystem::exists(dll)) {
+        return false;
+    }
+    const std::wstring params = L"/C icacls \"" + dir + L"\" /grant \"*S-1-15-2-1:(OI)(CI)(RX)\" /T >nul & regsvr32 /s \"" + dll.wstring() + L"\"";
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+    sei.lpVerb = L"runas";
+    sei.lpFile = L"cmd.exe";
+    sei.lpParameters = params.c_str();
+    sei.nShow = SW_HIDE;
+    if (!ShellExecuteExW(&sei)) {
+        return false;
+    }
+    if (sei.hProcess != nullptr) {
+        WaitForSingleObject(sei.hProcess, INFINITE);
+        DWORD code = 1;
+        GetExitCodeProcess(sei.hProcess, &code);
+        CloseHandle(sei.hProcess);
+        exitCodeOut = code;
+        return code == 0;
+    }
+    return false;
+}
+
 } // namespace SenKey::WinUI

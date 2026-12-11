@@ -1,5 +1,5 @@
 #pragma once
-#include "UpdatesPage.xaml.g.h"
+#include "UpdatesPage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct UpdatesPage : UpdatesPageT<UpdatesPage> {

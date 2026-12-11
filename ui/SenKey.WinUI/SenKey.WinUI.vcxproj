@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="packages\Microsoft.WindowsAppSDK.1.6.241114003\build\native\Microsoft.WindowsAppSDK.props" Condition="Exists('packages\Microsoft.WindowsAppSDK.1.6.241114003\build\native\Microsoft.WindowsAppSDK.props')" />
-  <Import Project="packages\Microsoft.Windows.CppWinRT.2.0.240405.15\build\native\Microsoft.Windows.CppWinRT.props" Condition="Exists('packages\Microsoft.Windows.CppWinRT.2.0.240405.15\build\native\Microsoft.Windows.CppWinRT.props')" />
+  <PropertyGroup Label="NuGet">
+    <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
+    <NuGetTargetMoniker>native,Version=v0.0</NuGetTargetMoniker>
+    <NuGetTargetPlatformIdentifier>Windows</NuGetTargetPlatformIdentifier>
+    <NuGetTargetPlatformVersion>10.0</NuGetTargetPlatformVersion>
+  </PropertyGroup>
+
   <PropertyGroup Label="Globals">
     <CppWinRTOptimized>true</CppWinRTOptimized>
     <CppWinRTRootNamespaceAutoMerge>true</CppWinRTRootNamespaceAutoMerge>
@@ -9,18 +14,30 @@
     <ProjectGuid>{F4E1C710-2D6B-4E19-9A84-5C91D8A310E2}</ProjectGuid>
     <ProjectName>SenKey.WinUI</ProjectName>
     <RootNamespace>SenKey.WinUI</RootNamespace>
+    <TargetName>$(RootNamespace)</TargetName>
     <DefaultLanguage>vi-VN</DefaultLanguage>
     <MinimumVisualStudioVersion>16.0</MinimumVisualStudioVersion>
     <AppContainerApplication>false</AppContainerApplication>
-    <AppxPackage>true</AppxPackage>
+    <AppxPackage>false</AppxPackage>
     <ApplicationType>Windows Store</ApplicationType>
     <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
-    <WindowsTargetPlatformVersion>10.0.22621.0</WindowsTargetPlatformVersion>
-    <WindowsTargetPlatformMinVersion>10.0.22000.0</WindowsTargetPlatformMinVersion>
-    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.19041.0</WindowsTargetPlatformMinVersion>
     <UseWinUI>true</UseWinUI>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.241114003" />
+    <PackageReference Include="Microsoft.Windows.CppWinRT" Version="2.0.240405.15" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.22621.3233" />
+  </ItemGroup>
+
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
       <Configuration>Debug</Configuration>
@@ -39,76 +56,145 @@
       <Platform>ARM64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
-  <PropertyGroup Label="Configuration">
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
-    <PlatformToolset>v143</PlatformToolset>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
     <DesktopCompatible>true</DesktopCompatible>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <DesktopCompatible>true</DesktopCompatible>
+  </PropertyGroup>
+
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+
   <ItemDefinitionGroup>
     <ClCompile>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <LanguageStandard>stdcpp20</LanguageStandard>
       <WarningLevel>Level4</WarningLevel>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Bridge;$(ProjectDir)Pages;..\..\crates\senkey-settings\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_UNICODE;UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Pages;$(ProjectDir)Bridge;$(ProjectDir)..\..\crates\senkey-settings\include;$(GeneratedFilesDir);$(GeneratedFilesDir)Pages;$(GeneratedFilesDir)sources;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_WIN32_WINNT=0x0A00;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>%(AdditionalOptions) /bigobj /utf-8</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalLibraryDirectories Condition="'$(Platform)'=='x64'">..\..\target\x86_64-pc-windows-msvc\release;..\..\target\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalLibraryDirectories Condition="'$(Platform)'=='ARM64'">..\..\target\aarch64-pc-windows-msvc\release;..\..\target\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>senkey_settings.dll.lib;ole32.lib;shell32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>senkey_settings.dll.lib;shell32.lib;shlwapi.lib;advapi32.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
-  <ItemGroup>
-    <Manifest Include="Package.appxmanifest" />
-    <None Include="packages.config" />
-  </ItemGroup>
+
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\target\x86_64-pc-windows-msvc\debug;$(ProjectDir)..\..\target\x86_64-pc-windows-msvc\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\target\x86_64-pc-windows-msvc\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\target\aarch64-pc-windows-msvc\debug;$(ProjectDir)..\..\target\aarch64-pc-windows-msvc\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalLibraryDirectories>$(ProjectDir)..\..\target\aarch64-pc-windows-msvc\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+
   <ItemGroup>
     <ClInclude Include="pch.h" />
+    <ClInclude Include="App.xaml.h">
+      <DependentUpon>App.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="MainWindow.xaml.h">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClInclude>
     <ClInclude Include="Bridge\SenKeyBridge.h" />
-    <ClInclude Include="App.xaml.h"><DependentUpon>App.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="MainWindow.xaml.h"><DependentUpon>MainWindow.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\OverviewPage.xaml.h"><DependentUpon>Pages\OverviewPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\InputPage.xaml.h"><DependentUpon>Pages\InputPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\GamingModePage.xaml.h"><DependentUpon>Pages\GamingModePage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\AppCompatPage.xaml.h"><DependentUpon>Pages\AppCompatPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\MacrosPage.xaml.h"><DependentUpon>Pages\MacrosPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\ToolsPage.xaml.h"><DependentUpon>Pages\ToolsPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\AppearancePage.xaml.h"><DependentUpon>Pages\AppearancePage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\SettingsPage.xaml.h"><DependentUpon>Pages\SettingsPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\UpdatesPage.xaml.h"><DependentUpon>Pages\UpdatesPage.xaml</DependentUpon></ClInclude>
-    <ClInclude Include="Pages\AboutPage.xaml.h"><DependentUpon>Pages\AboutPage.xaml</DependentUpon></ClInclude>
+    <ClInclude Include="Pages\OverviewPage.xaml.h">
+      <DependentUpon>Pages\OverviewPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\InputPage.xaml.h">
+      <DependentUpon>Pages\InputPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\GamingModePage.xaml.h">
+      <DependentUpon>Pages\GamingModePage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\AppCompatPage.xaml.h">
+      <DependentUpon>Pages\AppCompatPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\MacrosPage.xaml.h">
+      <DependentUpon>Pages\MacrosPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\ToolsPage.xaml.h">
+      <DependentUpon>Pages\ToolsPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\AppearancePage.xaml.h">
+      <DependentUpon>Pages\AppearancePage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\SettingsPage.xaml.h">
+      <DependentUpon>Pages\SettingsPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\UpdatesPage.xaml.h">
+      <DependentUpon>Pages\UpdatesPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClInclude Include="Pages\AboutPage.xaml.h">
+      <DependentUpon>Pages\AboutPage.xaml</DependentUpon>
+    </ClInclude>
   </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="pch.cpp"><PrecompiledHeader>Create</PrecompiledHeader></ClCompile>
-    <ClCompile Include="Bridge\SenKeyBridge.cpp" />
-    <ClCompile Include="App.xaml.cpp"><DependentUpon>App.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="MainWindow.xaml.cpp"><DependentUpon>MainWindow.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\OverviewPage.xaml.cpp"><DependentUpon>Pages\OverviewPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\InputPage.xaml.cpp"><DependentUpon>Pages\InputPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\GamingModePage.xaml.cpp"><DependentUpon>Pages\GamingModePage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\AppCompatPage.xaml.cpp"><DependentUpon>Pages\AppCompatPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\MacrosPage.xaml.cpp"><DependentUpon>Pages\MacrosPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\ToolsPage.xaml.cpp"><DependentUpon>Pages\ToolsPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\AppearancePage.xaml.cpp"><DependentUpon>Pages\AppearancePage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\SettingsPage.xaml.cpp"><DependentUpon>Pages\SettingsPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\UpdatesPage.xaml.cpp"><DependentUpon>Pages\UpdatesPage.xaml</DependentUpon></ClCompile>
-    <ClCompile Include="Pages\AboutPage.xaml.cpp"><DependentUpon>Pages\AboutPage.xaml</DependentUpon></ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <Midl Include="MainWindow.idl" />
-    <Midl Include="Pages\Pages.idl" />
-  </ItemGroup>
+
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
     <Page Include="MainWindow.xaml" />
@@ -123,7 +209,82 @@
     <Page Include="Pages\UpdatesPage.xaml" />
     <Page Include="Pages\AboutPage.xaml" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="App.xaml.cpp">
+      <DependentUpon>App.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="MainWindow.xaml.cpp">
+      <DependentUpon>MainWindow.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
+    <ClCompile Include="Bridge\SenKeyBridge.cpp" />
+    <ClCompile Include="Pages\OverviewPage.xaml.cpp">
+      <DependentUpon>Pages\OverviewPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\InputPage.xaml.cpp">
+      <DependentUpon>Pages\InputPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\GamingModePage.xaml.cpp">
+      <DependentUpon>Pages\GamingModePage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\AppCompatPage.xaml.cpp">
+      <DependentUpon>Pages\AppCompatPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\MacrosPage.xaml.cpp">
+      <DependentUpon>Pages\MacrosPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\ToolsPage.xaml.cpp">
+      <DependentUpon>Pages\ToolsPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\AppearancePage.xaml.cpp">
+      <DependentUpon>Pages\AppearancePage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\SettingsPage.xaml.cpp">
+      <DependentUpon>Pages\SettingsPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\UpdatesPage.xaml.cpp">
+      <DependentUpon>Pages\UpdatesPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="Pages\AboutPage.xaml.cpp">
+      <DependentUpon>Pages\AboutPage.xaml</DependentUpon>
+    </ClCompile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Midl Include="MainWindow.idl" />
+    <Midl Include="Pages\Pages.idl" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Manifest Include="app.manifest" />
+    <ResourceCompile Include="SenKey.rc" />
+    <None Include="Package.appxmanifest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Image Include="Assets\SenKeyApp.ico" />
+    <Image Include="Assets\SenKeyIcon.png" />
+    <Image Include="Assets\SenKeyLogo.png" />
+    <Image Include="Assets\TrayVie.png" />
+    <Image Include="Assets\TrayEng.png" />
+    <Image Include="Assets\StoreLogo.png" />
+    <Image Include="Assets\Square44x44Logo.png" />
+    <Image Include="Assets\Square150x150Logo.png" />
+  </ItemGroup>
+
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
-  <Import Project="..\packages\Microsoft.Windows.CppWinRT.2.0.240405.15\build\native\Microsoft.Windows.CppWinRT.targets" Condition="Exists('..\packages\Microsoft.Windows.CppWinRT.2.0.240405.15\build\native\Microsoft.Windows.CppWinRT.targets')" />
-  <Import Project="..\packages\Microsoft.WindowsAppSDK.1.6.241114003\build\native\Microsoft.WindowsAppSDK.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.1.6.241114003\build\native\Microsoft.WindowsAppSDK.targets')" />
+
+  <Target Name="CopySenKeyAssets" AfterTargets="Build">
+    <ItemGroup>
+      <SenKeyAssetFiles Include="$(ProjectDir)Assets\**\*.*" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(SenKeyAssetFiles)"
+      DestinationFiles="@(SenKeyAssetFiles->'$(OutDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
 </Project>

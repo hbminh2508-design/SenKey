@@ -1,5 +1,6 @@
 #pragma once
-#include "MainWindow.xaml.g.h"
+#include "MainWindow.g.h"
+#include <string>
 
 namespace winrt::SenKey::WinUI::implementation {
 
@@ -8,6 +9,7 @@ struct MainWindow : MainWindowT<MainWindow> {
     void NavView_SelectionChanged(
         Microsoft::UI::Xaml::Controls::NavigationView const& sender,
         Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const& args);
+    static void ApplyRootTheme(const std::string& themeName);
 };
 
 } // namespace winrt::SenKey::WinUI::implementation

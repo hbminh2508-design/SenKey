@@ -1,5 +1,5 @@
 #pragma once
-#include "GamingModePage.xaml.g.h"
+#include "GamingModePage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct GamingModePage : GamingModePageT<GamingModePage> {

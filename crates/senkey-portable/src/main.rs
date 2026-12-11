@@ -14,22 +14,9 @@ mod embedded {
     include!(concat!(env!("OUT_DIR"), "/embedded_payload.rs"));
 }
 
-const REGISTER_PS1: &str = include_str!("../../../installer/register-tsf.ps1");
-const UNREGISTER_PS1: &str = include_str!("../../../installer/unregister-tsf.ps1");
-
-fn current_payload() -> Option<bundle::BundlePayload<'static>> {
-    if embedded::HAS_EMBEDDED_PAYLOAD
-        && !embedded::TSF_DLL.is_empty()
-        && !embedded::SETTINGS_DLL.is_empty()
-        && !embedded::TRAY_EXE.is_empty()
-    {
-        Some(bundle::BundlePayload {
-            tsf_dll: embedded::TSF_DLL,
-            settings_dll: embedded::SETTINGS_DLL,
-            tray_exe: embedded::TRAY_EXE,
-            register_ps1: REGISTER_PS1,
-            unregister_ps1: UNREGISTER_PS1,
-        })
+fn current_bundle_zip() -> Option<&'static [u8]> {
+    if embedded::HAS_EMBEDDED_BUNDLE && !embedded::BUNDLE_ZIP.is_empty() {
+        Some(embedded::BUNDLE_ZIP)
     } else {
         None
     }
@@ -46,7 +33,7 @@ fn main() {
 
     #[cfg(windows)]
     {
-        let code = win_runner::run(cmd, current_payload());
+        let code = win_runner::run(cmd, current_bundle_zip());
         if code != 0 {
             std::process::exit(code);
         }
@@ -54,9 +41,9 @@ fn main() {
 
     #[cfg(not(windows))]
     {
-        let has_payload = current_payload().is_some();
+        let has_bundle = current_bundle_zip().is_some();
         println!(
-            "SenKey Portable v{} (cmd={cmd:?}, embedded_payload={has_payload}) - Windows launcher runs on Windows 11 x64.",
+            "SenKey Portable v{} (cmd={cmd:?}, embedded_bundle={has_bundle}) - Windows launcher runs on Windows 11 x64.",
             env!("CARGO_PKG_VERSION")
         );
     }

@@ -1,4 +1,8 @@
-# SenKey (v0.1.0)
+<p align="center">
+  <img src="assets/senkey-logo.png" alt="SenKey Logo" width="140" />
+</p>
+
+<h1 align="center">SenKey (v0.1.0)</h1>
 
 **Bộ gõ tiếng Việt mã nguồn mở thế hệ mới dành cho Windows 11**, xây dựng theo kiến trúc **Rust-first**, sử dụng **Windows Text Services Framework (TSF)** nguyên bản, **Smart Gaming Mode** không xâm lấn, và giao diện cài đặt **C++/WinRT + WinUI 3** theo phong cách Windows 11 Settings.
 

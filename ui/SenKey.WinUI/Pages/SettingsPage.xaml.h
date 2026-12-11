@@ -1,5 +1,5 @@
 #pragma once
-#include "SettingsPage.xaml.g.h"
+#include "SettingsPage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct SettingsPage : SettingsPageT<SettingsPage> {

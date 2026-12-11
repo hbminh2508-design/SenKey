@@ -10,10 +10,14 @@
 
 use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
-use std::io;
+use std::io::{self, Cursor, Read};
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
+use zip::ZipArchive;
+
+const REGISTER_PS1: &str = include_str!("../../../installer/register-tsf.ps1");
+const UNREGISTER_PS1: &str = include_str!("../../../installer/unregister-tsf.ps1");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PortableCommand {
@@ -30,21 +34,13 @@ pub enum PortableCommand {
     Help,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct BundlePayload<'a> {
-    pub tsf_dll: &'a [u8],
-    pub settings_dll: &'a [u8],
-    pub tray_exe: &'a [u8],
-    pub register_ps1: &'a str,
-    pub unregister_ps1: &'a str,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExtractedPaths {
     pub base_dir: PathBuf,
     pub tsf_dll: PathBuf,
     pub settings_dll: PathBuf,
     pub tray_exe: PathBuf,
+    pub winui_exe: Option<PathBuf>,
     pub register_ps1: PathBuf,
     pub unregister_ps1: PathBuf,
 }
@@ -154,25 +150,56 @@ pub fn resolve_portable_dir(exe_dir: Option<&Path>, local_app_data: Option<&Path
         .join(format!("portable-{}", env!("CARGO_PKG_VERSION")))
 }
 
-pub fn extract_bundle(dir: &Path, payload: &BundlePayload<'_>) -> io::Result<ExtractedPaths> {
+pub fn extract_zip_bundle(dir: &Path, zip_bytes: &[u8]) -> io::Result<ExtractedPaths> {
     fs::create_dir_all(dir)?;
+    let mut archive = ZipArchive::new(Cursor::new(zip_bytes))
+        .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+
+    for idx in 0..archive.len() {
+        let mut entry = archive
+            .by_index(idx)
+            .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+        let Some(rel_path) = entry.enclosed_name() else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "unsafe path inside portable bundle archive",
+            ));
+        };
+        let target = dir.join(&rel_path);
+        if entry.is_dir() {
+            fs::create_dir_all(&target)?;
+            continue;
+        }
+        let mut data = Vec::with_capacity(entry.size() as usize);
+        entry.read_to_end(&mut data)?;
+        write_if_changed(&target, &data)?;
+    }
+
+    let register_ps1 = dir.join("register-tsf.ps1");
+    let unregister_ps1 = dir.join("unregister-tsf.ps1");
+    if !register_ps1.is_file() {
+        write_if_changed(&register_ps1, REGISTER_PS1.as_bytes())?;
+    }
+    if !unregister_ps1.is_file() {
+        write_if_changed(&unregister_ps1, UNREGISTER_PS1.as_bytes())?;
+    }
+
     let tsf_dll = dir.join("senkey_tsf.dll");
     let settings_dll = dir.join("senkey_settings.dll");
     let tray_exe = dir.join("senkey-tray.exe");
-    let register_ps1 = dir.join("register-tsf.ps1");
-    let unregister_ps1 = dir.join("unregister-tsf.ps1");
-
-    write_if_changed(&tsf_dll, payload.tsf_dll)?;
-    write_if_changed(&settings_dll, payload.settings_dll)?;
-    write_if_changed(&tray_exe, payload.tray_exe)?;
-    write_if_changed(&register_ps1, payload.register_ps1.as_bytes())?;
-    write_if_changed(&unregister_ps1, payload.unregister_ps1.as_bytes())?;
+    let winui_candidate = dir.join("SenKey.WinUI.exe");
+    let winui_exe = if winui_candidate.is_file() {
+        Some(winui_candidate)
+    } else {
+        None
+    };
 
     Ok(ExtractedPaths {
         base_dir: dir.to_path_buf(),
         tsf_dll,
         settings_dll,
         tray_exe,
+        winui_exe,
         register_ps1,
         unregister_ps1,
     })
@@ -182,6 +209,9 @@ pub fn extract_bundle(dir: &Path, payload: &BundlePayload<'_>) -> io::Result<Ext
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+    use std::io::Write;
+    use zip::write::SimpleFileOptions;
+    use zip::ZipWriter;
 
     #[test]
     fn parse_cli_flags_cleanly() {
@@ -234,22 +264,42 @@ mod tests {
     }
 
     #[test]
-    fn idempotent_extraction_skips_matching_files() {
-        let root =
-            std::env::temp_dir().join(format!("senkey_portable_test_{}", std::process::id()));
+    fn zip_bundle_extracts_idempotently_and_finds_winui_exe() {
+        let mut cursor = Cursor::new(Vec::new());
+        {
+            let mut writer = ZipWriter::new(&mut cursor);
+            let opts = SimpleFileOptions::default();
+            writer.start_file("senkey_tsf.dll", opts).unwrap();
+            writer.write_all(b"tsf-bytes-v1").unwrap();
+            writer.start_file("senkey_settings.dll", opts).unwrap();
+            writer.write_all(b"settings-bytes-v1").unwrap();
+            writer.start_file("senkey-tray.exe", opts).unwrap();
+            writer.write_all(b"tray-bytes-v1").unwrap();
+            writer.start_file("SenKey.WinUI.exe", opts).unwrap();
+            writer.write_all(b"winui-bytes-v1").unwrap();
+            writer.add_directory("Assets", opts).unwrap();
+            writer.start_file("Assets/SenKeyLogo.png", opts).unwrap();
+            writer.write_all(b"png-bytes").unwrap();
+            writer.finish().unwrap();
+        }
+        let zip_bytes = cursor.into_inner();
+
+        let root = std::env::temp_dir().join(format!("senkey_zip_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        let payload = BundlePayload {
-            tsf_dll: b"tsf-bytes-v1",
-            settings_dll: b"settings-bytes-v1",
-            tray_exe: b"tray-bytes-v1",
-            register_ps1: "# register",
-            unregister_ps1: "# unregister",
-        };
-        let out = extract_bundle(&root, &payload).unwrap();
+
+        let out = extract_zip_bundle(&root, &zip_bytes).unwrap();
         assert!(out.tsf_dll.is_file());
+        assert!(out.settings_dll.is_file());
         assert!(out.tray_exe.is_file());
-        assert!(!write_if_changed(&out.tsf_dll, payload.tsf_dll).unwrap());
+        assert_eq!(out.winui_exe, Some(root.join("SenKey.WinUI.exe")));
+        assert!(root.join("Assets/SenKeyLogo.png").is_file());
+        assert!(out.register_ps1.is_file());
+        assert!(out.unregister_ps1.is_file());
+
+        // Idempotent check returns Ok(false) on identical bytes.
+        assert!(!write_if_changed(&out.tsf_dll, b"tsf-bytes-v1").unwrap());
         assert!(write_if_changed(&out.tsf_dll, b"tsf-bytes-v2").unwrap());
+
         let _ = fs::remove_dir_all(&root);
     }
 

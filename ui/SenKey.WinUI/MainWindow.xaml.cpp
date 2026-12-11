@@ -1,5 +1,9 @@
 #include "pch.h"
 #include "MainWindow.xaml.h"
+#if __has_include("MainWindow.g.cpp")
+#include "MainWindow.g.cpp"
+#endif
+#include "Bridge/SenKeyBridge.h"
 #include "Pages/OverviewPage.xaml.h"
 #include "Pages/InputPage.xaml.h"
 #include "Pages/GamingModePage.xaml.h"
@@ -14,18 +18,67 @@
 using namespace winrt;
 using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
+using namespace Microsoft::UI::Xaml::Media::Imaging;
+using Bridge = ::SenKey::WinUI::SenKeyBridge;
 
 namespace winrt::SenKey::WinUI::implementation {
 
+namespace {
+MainWindow* g_activeMainWindow{nullptr};
+} // namespace
+
 MainWindow::MainWindow() {
     InitializeComponent();
+    g_activeMainWindow = this;
+    Closed([](auto const&, auto const&) {
+        g_activeMainWindow = nullptr;
+    });
+
     ExtendsContentIntoTitleBar(true);
     SetTitleBar(AppTitleBar());
+
+    try {
+        if (auto appWin = this->AppWindow()) {
+            appWin.Resize({1020, 700});
+            const auto icoPath = Bridge::ResolveAssetPathW(L"SenKeyApp.ico");
+            if (icoPath.rfind(L"ms-appx://", 0) != 0) {
+                appWin.SetIcon(hstring(icoPath));
+            }
+        }
+    } catch (...) {
+    }
+
+    try {
+        const auto titleIcon = Bridge::ResolveAssetUriW(L"SenKeyIcon.png");
+        TitleBarIcon().Source(BitmapImage(Windows::Foundation::Uri(hstring(titleIcon))));
+    } catch (...) {
+    }
+
+    auto cfg = Bridge::LoadConfigObject();
+    if (cfg.HasKey(L"appearance")) {
+        auto appCfg = cfg.GetNamedObject(L"appearance");
+        if (appCfg.HasKey(L"theme")) {
+            ApplyRootTheme(Bridge::ToUtf8(appCfg.GetNamedString(L"theme")));
+        }
+    }
 
     if (auto items = NavView().MenuItems(); items.Size() > 0) {
         NavView().SelectedItem(items.GetAt(0));
     }
     ContentFrame().Navigate(xaml_typename<SenKey::WinUI::OverviewPage>());
+}
+
+void MainWindow::ApplyRootTheme(const std::string& themeName) {
+    if (g_activeMainWindow == nullptr) {
+        return;
+    }
+    ElementTheme target = ElementTheme::Default;
+    if (themeName == "Light") {
+        target = ElementTheme::Light;
+    } else if (themeName == "Dark") {
+        target = ElementTheme::Dark;
+    }
+    g_activeMainWindow->RootGrid().RequestedTheme(target);
 }
 
 void MainWindow::NavView_SelectionChanged(

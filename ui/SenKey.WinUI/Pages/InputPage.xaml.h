@@ -1,5 +1,5 @@
 #pragma once
-#include "InputPage.xaml.g.h"
+#include "InputPage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct InputPage : InputPageT<InputPage> {

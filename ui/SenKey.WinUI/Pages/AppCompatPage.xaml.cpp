@@ -1,5 +1,8 @@
 #include "pch.h"
 #include "AppCompatPage.xaml.h"
+#if __has_include("AppCompatPage.g.cpp")
+#include "AppCompatPage.g.cpp"
+#endif
 #include "Bridge/SenKeyBridge.h"
 
 using namespace winrt;

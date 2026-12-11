@@ -1,5 +1,5 @@
 #pragma once
-#include "ToolsPage.xaml.g.h"
+#include "ToolsPage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct ToolsPage : ToolsPageT<ToolsPage> {

@@ -1,9 +1,14 @@
 #include "pch.h"
 #include "OverviewPage.xaml.h"
+#if __has_include("OverviewPage.g.cpp")
+#include "OverviewPage.g.cpp"
+#endif
 #include "Bridge/SenKeyBridge.h"
 
 using namespace winrt;
 using namespace Microsoft::UI::Xaml;
+using namespace Microsoft::UI::Xaml::Controls;
+using namespace Microsoft::UI::Xaml::Media::Imaging;
 using namespace Windows::Data::Json;
 using Bridge = ::SenKey::WinUI::SenKeyBridge;
 
@@ -12,6 +17,7 @@ namespace winrt::SenKey::WinUI::implementation {
 OverviewPage::OverviewPage() {
     InitializeComponent();
     RefreshStatus();
+    RefreshTsfStatus();
     RunPreview();
     RefreshConflicts();
 }
@@ -34,9 +40,41 @@ void OverviewPage::RefreshStatus() {
         }
     }
 
+    try {
+        const auto badgePath = Bridge::ResolveAssetUriW(vie ? L"TrayVie.png" : L"TrayEng.png");
+        ModeTrayBadge().Source(BitmapImage(Windows::Foundation::Uri(hstring(badgePath))));
+    } catch (...) {
+    }
+
     StatusTitle().Text(vie ? L"Trạng thái bộ gõ: Tiếng Việt (VIE)" : L"Trạng thái bộ gõ: Tiếng Anh (ENG)");
     StatusSubtitle().Text(
         L"Kiểu gõ: " + method + L" • Gaming Mode: " + (gamingOn ? L"Bật" : L"Tắt"));
+}
+
+void OverviewPage::RefreshTsfStatus() {
+    if (Bridge::IsTsfRegistered()) {
+        TsfBanner().Severity(InfoBarSeverity::Success);
+        TsfBanner().Title(L"Bộ gõ TSF đã sẵn sàng cho Win + Space");
+        TsfBanner().Message(L"senkey_tsf.dll đã đăng ký trong HKLM và cấp quyền đọc cho các ứng dụng Windows 11.");
+        RegisterTsfButton().Content(box_value(L"Đăng ký lại (Admin)"));
+    } else {
+        TsfBanner().Severity(InfoBarSeverity::Warning);
+        TsfBanner().Title(L"Chưa đăng ký bộ gõ TSF vào Windows");
+        TsfBanner().Message(L"Cần cấp quyền Administrator một lần để hệ thống hiển thị 'SenKey Vietnamese' khi nhấn Win + Space.");
+        RegisterTsfButton().Content(box_value(L"Đăng ký TSF (Admin)"));
+    }
+    TsfBanner().IsOpen(true);
+}
+
+void OverviewPage::RegisterTsf_Click(IInspectable const&, RoutedEventArgs const&) {
+    uint32_t exitCode = 1;
+    const bool ok = Bridge::RunRegisterTsfElevated(exitCode);
+    RefreshTsfStatus();
+    if (!ok) {
+        TsfBanner().Severity(InfoBarSeverity::Warning);
+        TsfBanner().Title(L"Đăng ký TSF chưa hoàn tất");
+        TsfBanner().Message(L"Không thể hoàn tất đăng ký TSF (người dùng đã hủy UAC hoặc thiếu quyền Administrator). Vui lòng thử lại.");
+    }
 }
 
 void OverviewPage::ToggleMode_Click(IInspectable const&, RoutedEventArgs const&) {

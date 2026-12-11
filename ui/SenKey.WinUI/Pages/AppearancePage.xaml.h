@@ -1,5 +1,5 @@
 #pragma once
-#include "AppearancePage.xaml.g.h"
+#include "AppearancePage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct AppearancePage : AppearancePageT<AppearancePage> {

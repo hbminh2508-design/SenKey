@@ -9,7 +9,7 @@
         <media:MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="36" />
             <RowDefinition Height="*" />
@@ -17,10 +17,8 @@
 
         <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-                <Border Width="18" Height="18" CornerRadius="4" Background="{StaticResource SenKeyAccentBrush}">
-                    <TextBlock Text="S" Foreground="White" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="SenKey v0.1 — Cài đặt Bộ gõ Tiếng Việt" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                <Image x:Name="TitleBarIcon" Width="20" Height="20" VerticalAlignment="Center" />
+                <TextBlock Text="SenKey v0.1.0 — Cài đặt Bộ gõ Tiếng Việt" Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
 

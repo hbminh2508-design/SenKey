@@ -13,23 +13,10 @@ App::App() {
 }
 
 void App::ApplyThemeFromConfig(const std::string& themeName) {
-    if (auto app = Application::Current()) {
-        if (themeName == "Light") {
-            app.RequestedTheme(ApplicationTheme::Light);
-        } else if (themeName == "Dark") {
-            app.RequestedTheme(ApplicationTheme::Dark);
-        }
-    }
+    MainWindow::ApplyRootTheme(themeName);
 }
 
 void App::OnLaunched(LaunchActivatedEventArgs const&) {
-    auto cfg = ::SenKey::WinUI::SenKeyBridge::LoadConfigObject();
-    if (cfg.HasKey(L"appearance")) {
-        auto appCfg = cfg.GetNamedObject(L"appearance");
-        if (appCfg.HasKey(L"theme")) {
-            ApplyThemeFromConfig(::SenKey::WinUI::SenKeyBridge::ToUtf8(appCfg.GetNamedString(L"theme")));
-        }
-    }
     m_window = make<MainWindow>();
     m_window.Activate();
 }

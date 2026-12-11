@@ -1,6 +1,9 @@
 #include "pch.h"
 #include "AppearancePage.xaml.h"
-#include "App.xaml.h"
+#if __has_include("AppearancePage.g.cpp")
+#include "AppearancePage.g.cpp"
+#endif
+#include "MainWindow.xaml.h"
 #include "Bridge/SenKeyBridge.h"
 
 using namespace winrt;
@@ -38,7 +41,7 @@ void AppearancePage::SaveAppearance_Click(IInspectable const&, RoutedEventArgs c
     app.SetNamedValue(L"theme", JsonValue::CreateStringValue(theme));
     app.SetNamedValue(L"use_mica", JsonValue::CreateBooleanValue(MicaSwitch().IsOn()));
     app.SetNamedValue(L"tray_show_mode_badge", JsonValue::CreateBooleanValue(TrayBadgeSwitch().IsOn()));
-    App::ApplyThemeFromConfig(Bridge::ToUtf8(theme));
+    MainWindow::ApplyRootTheme(Bridge::ToUtf8(theme));
 
     std::string err;
     if (Bridge::SaveConfigObject(cfg, err)) {

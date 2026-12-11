@@ -8,17 +8,22 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use windows::Win32::Foundation::{E_INVALIDARG, E_NOTIMPL, E_POINTER, POINT, RECT};
+use windows::Win32::Foundation::{E_INVALIDARG, E_POINTER, POINT, RECT};
 use windows::Win32::UI::TextServices::{
     ITfLangBarItemButton, ITfLangBarItemButton_Impl, ITfLangBarItemSink, ITfLangBarItem_Impl,
-    ITfMenu, ITfSource, ITfSource_Impl, TfLBIClick, TF_LANGBARITEMINFO, TF_LBI_STATUS,
+    ITfMenu, ITfSource, ITfSource_Impl, TfLBIClick, TF_LANGBARITEMINFO, TF_LBI_ICON, TF_LBI_STATUS,
     TF_LBI_STYLE_BTN_BUTTON, TF_LBI_STYLE_SHOWNINTRAY, TF_LBI_TEXT, TF_LBI_TOOLTIP,
 };
-use windows::Win32::UI::WindowsAndMessaging::HICON;
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateIconFromResourceEx, GetSystemMetrics, HICON, LR_DEFAULTCOLOR, SM_CXSMICON, SM_CYSMICON,
+};
 use windows_core::{implement, Interface, Ref, Result, BOOL, BSTR, GUID};
 
 use crate::guids::{CLSID_SENKEY_TIP, GUID_SENKEY_LANGBAR_ITEM};
 use crate::session::TsfSessionController;
+
+static TRAY_VIE_PNG: &[u8] = include_bytes!("../../../assets/tray-vie.png");
+static TRAY_ENG_PNG: &[u8] = include_bytes!("../../../assets/tray-eng.png");
 
 #[implement(ITfLangBarItemButton, ITfSource)]
 #[derive(Debug)]
@@ -42,7 +47,7 @@ impl SenKeyLangBarButton {
         for sink in sinks {
             // SAFETY: Each sink was registered via `ITfSource::AdviseSink` as `ITfLangBarItemSink`.
             unsafe {
-                let _ = sink.OnUpdate(TF_LBI_TEXT | TF_LBI_TOOLTIP | TF_LBI_STATUS);
+                let _ = sink.OnUpdate(TF_LBI_ICON | TF_LBI_TEXT | TF_LBI_TOOLTIP | TF_LBI_STATUS);
             }
         }
     }
@@ -112,7 +117,19 @@ impl ITfLangBarItemButton_Impl for SenKeyLangBarButton_Impl {
     }
 
     fn GetIcon(&self) -> Result<HICON> {
-        Err(windows_core::Error::from_hresult(E_NOTIMPL))
+        let png = if self.is_viet() {
+            TRAY_VIE_PNG
+        } else {
+            TRAY_ENG_PNG
+        };
+        // SAFETY: Standard Win32 small-icon dimension metrics query.
+        let (cx, cy) = unsafe {
+            let w = GetSystemMetrics(SM_CXSMICON);
+            let h = GetSystemMetrics(SM_CYSMICON);
+            (if w > 0 { w } else { 16 }, if h > 0 { h } else { 16 })
+        };
+        // SAFETY: Static valid PNG image slice returns fresh non-shared HICON owned by TSF caller.
+        unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, cx, cy, LR_DEFAULTCOLOR) }
     }
 
     fn GetText(&self) -> Result<BSTR> {

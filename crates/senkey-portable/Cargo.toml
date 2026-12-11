@@ -13,16 +13,23 @@ name = "senkey-portable"
 path = "src/main.rs"
 
 [dependencies]
-senkey-settings.workspace = true
 sha2.workspace = true
+zip.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+senkey-settings.workspace = true
 windows = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
 windows-core.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
 
 [lints]
 workspace = true

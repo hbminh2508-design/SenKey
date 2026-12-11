@@ -26,9 +26,9 @@ jobs:
       - name: Test workspace
         run: cargo test --workspace
       - name: Clippy Windows x64 target
-        run: cargo clippy --target x86_64-pc-windows-gnu -p senkey-tsf -p senkey-tray -p senkey-settings -- -D warnings
+        run: cargo clippy --target x86_64-pc-windows-gnu -p senkey-tsf -p senkey-tray -p senkey-settings -p senkey-portable -- -D warnings
       - name: Build Windows x64 PE binaries
-        run: cargo build --release --target x86_64-pc-windows-gnu -p senkey-tsf -p senkey-tray -p senkey-settings
+        run: cargo build --release --target x86_64-pc-windows-gnu -p senkey-tsf -p senkey-tray -p senkey-settings -p senkey-portable
       - name: Verify senkey_tsf.dll COM exports and zero WinUI/WebView imports
         run: |
           EXPORTS=$(x86_64-w64-mingw32-objdump -p target/x86_64-pc-windows-gnu/release/senkey_tsf.dll)
@@ -44,6 +44,7 @@ jobs:
   windows-build:
     runs-on: windows-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: x64
@@ -61,11 +62,10 @@ jobs:
         run: cargo build --release --target ${{ matrix.rust_target }} -p senkey-settings -p senkey-tsf -p senkey-tray
       - name: Run Rust tests (x64 host)
         if: matrix.arch == 'x64'
-        run: cargo test -p senkey-engine -p senkey-converter -p senkey-gaming -p senkey-settings -p senkey-tsf -p senkey-tray -p senkey-regression
-      - name: Restore NuGet & Build SenKey.WinUI (${{ matrix.arch }})
+        run: cargo test -p senkey-engine -p senkey-converter -p senkey-gaming -p senkey-settings -p senkey-tsf -p senkey-tray -p senkey-portable -p senkey-regression
+      - name: Restore & Build SenKey.WinUI (${{ matrix.arch }})
         run: |
-          nuget restore ui/SenKey.WinUI/SenKey.WinUI.sln
-          msbuild ui/SenKey.WinUI/SenKey.WinUI.sln /p:Configuration=Release /p:Platform=${{ matrix.arch }}
+          msbuild ui/SenKey.WinUI/SenKey.WinUI.sln /restore /p:Configuration=Release /p:Platform=${{ matrix.arch }}
       - name: Stage artifacts and SHA-256 checksums
         run: powershell -ExecutionPolicy Bypass -File installer/build-windows.ps1 -Arch ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4

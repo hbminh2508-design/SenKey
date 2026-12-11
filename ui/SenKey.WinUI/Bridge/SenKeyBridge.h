@@ -67,6 +67,13 @@ public:
     static std::string ToUtf8(const winrt::hstring& wstr);
     static winrt::Windows::Data::Json::JsonObject LoadConfigObject();
     static bool SaveConfigObject(const winrt::Windows::Data::Json::JsonObject& obj, std::string& errOut);
+
+    // Local assets and TSF COM registration helpers
+    static std::wstring ExeDirectoryW();
+    static std::wstring ResolveAssetPathW(const std::wstring& fileName);
+    static std::wstring ResolveAssetUriW(const std::wstring& fileName);
+    static bool IsTsfRegistered();
+    static bool RunRegisterTsfElevated(uint32_t& exitCodeOut);
 };
 
 } // namespace SenKey::WinUI

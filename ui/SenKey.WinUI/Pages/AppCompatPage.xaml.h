@@ -1,5 +1,5 @@
 #pragma once
-#include "AppCompatPage.xaml.g.h"
+#include "AppCompatPage.g.h"
 
 namespace winrt::SenKey::WinUI::implementation {
 struct AppCompatPage : AppCompatPageT<AppCompatPage> {
