@@ -67,7 +67,7 @@ void InputPage::SaveInput_Click(IInspectable const&, RoutedEventArgs const&) {
     std::string err;
     if (Bridge::SaveConfigObject(cfg, err)) {
         SaveStatusBar().Severity(InfoBarSeverity::Success);
-        SaveStatusBar().Title(L"Đã lưu cấu hình nhập liệu và thông báo Tray");
+        SaveStatusBar().Title(L"Đã lưu kiểu gõ: " + unbox_value_or<hstring>(MethodCombo().SelectionBoxItem(), L"Telex"));
         SaveStatusBar().Message(L"");
     } else {
         SaveStatusBar().Severity(InfoBarSeverity::Error);

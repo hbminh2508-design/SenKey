@@ -4,13 +4,12 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
-        <StackPanel Spacing="16" MaxWidth="840">
+        <StackPanel Spacing="14" MaxWidth="660">
             <TextBlock Text="Nhập liệu" Style="{ThemeResource TitleTextBlockStyle}" />
             <InfoBar x:Name="SaveStatusBar" IsOpen="False" Severity="Success" Title="Đã lưu cấu hình nhập liệu" />
 
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="14">
-                    <ComboBox x:Name="MethodCombo" Header="Kiểu gõ" HorizontalAlignment="Stretch">
+                    <ComboBox x:Name="MethodCombo" Header="Kiểu gõ mặc định" HorizontalAlignment="Stretch">
                         <ComboBoxItem Content="Telex" Tag="Telex" />
                         <ComboBoxItem Content="VNI" Tag="Vni" />
                         <ComboBoxItem Content="Simple Telex" Tag="SimpleTelex" />
@@ -18,6 +17,10 @@
                         <ComboBoxItem Content="MS-VI" Tag="MsVi" />
                         <ComboBoxItem Content="Tùy chỉnh (Custom KeyMap)" Tag="Custom" />
                     </ComboBox>
+            </Border>
+
+            <Expander Header="Nâng cao" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="10">
                     <ComboBox x:Name="EncodingCombo" Header="Bảng mã đầu ra" HorizontalAlignment="Stretch">
                         <ComboBoxItem Content="Unicode dựng sẵn (NFC - Khuyên dùng)" Tag="UnicodeNfc" />
                         <ComboBoxItem Content="Unicode tổ hợp (NFD)" Tag="UnicodeNfd" />
@@ -26,19 +29,14 @@
                         <ComboBoxItem Content="Kiểu cũ (hòa, thủy)" Tag="Classic" />
                         <ComboBoxItem Content="Kiểu mới (hoà, thuỷ)" Tag="Modern" />
                     </ComboBox>
-                </StackPanel>
-            </Border>
-
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-                <StackPanel Spacing="8">
                     <ToggleSwitch x:Name="SpellCheckSwitch" Header="Kiểm tra chính tả tiếng Việt" />
                     <ToggleSwitch x:Name="AutoRestoreSwitch" Header="Tự động khôi phục từ tiếng Anh khi gõ sai vần" />
                     <ToggleSwitch x:Name="FreeMarkingSwitch" Header="Bỏ dấu tự do (không bắt buộc gõ dấu ngay sau nguyên âm)" />
                     <ToggleSwitch x:Name="AutoCapSwitch" Header="Tự động viết hoa chữ cái đầu câu" />
                     <TextBox x:Name="CustomKeyMapBox" Header="Bảng phím tắt dấu tùy chỉnh (khi chọn Custom)" AcceptsReturn="True" Height="88" PlaceholderText="; = Tone5&#x0a;\ = Escape" />
-                    <Button Content="Lưu và áp dụng ngay" Style="{ThemeResource AccentButtonStyle}" Click="SaveInput_Click" Margin="0,8,0,0" />
                 </StackPanel>
-            </Border>
+            </Expander>
+            <Button Content="Lưu thay đổi" Style="{ThemeResource AccentButtonStyle}" Click="SaveInput_Click" />
         </StackPanel>
     </ScrollViewer>
 </Page>

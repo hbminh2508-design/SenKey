@@ -19,16 +19,18 @@ OverviewPage::OverviewPage() {
     RefreshStatus();
     RefreshTsfStatus();
     RunPreview();
-    RefreshConflicts();
 }
 
 void OverviewPage::RefreshStatus() {
     auto cfg = Bridge::LoadConfigObject();
     auto input = cfg.GetNamedObject(L"input");
-    auto gaming = cfg.GetNamedObject(L"gaming");
     bool vie = input.GetNamedBoolean(L"viet_enabled_by_default", true);
     hstring method = input.GetNamedString(L"method", L"Telex");
-    bool gamingOn = gaming.GetNamedBoolean(L"enabled", true);
+    if (method == L"Vni") method = L"VNI";
+    else if (method == L"SimpleTelex") method = L"Simple Telex";
+    else if (method == L"Viqr") method = L"VIQR";
+    else if (method == L"MsVi") method = L"MS-VI";
+    else if (method == L"Custom") method = L"Tùy chỉnh";
 
     std::string ipcResp;
     if (Bridge::SendTrayIpcJson("\"GetStatus\"", ipcResp)) {
@@ -46,24 +48,12 @@ void OverviewPage::RefreshStatus() {
     } catch (...) {
     }
 
-    StatusTitle().Text(vie ? L"Trạng thái bộ gõ: Tiếng Việt (VIE)" : L"Trạng thái bộ gõ: Tiếng Anh (ENG)");
-    StatusSubtitle().Text(
-        L"Kiểu gõ: " + method + L" • Gaming Mode: " + (gamingOn ? L"Bật" : L"Tắt"));
+    StatusTitle().Text(vie ? L"Tiếng Việt" : L"Tiếng Anh");
+    StatusSubtitle().Text(L"Kiểu gõ mặc định: " + method);
 }
 
 void OverviewPage::RefreshTsfStatus() {
-    if (Bridge::IsTsfRegistered()) {
-        TsfBanner().Severity(InfoBarSeverity::Success);
-        TsfBanner().Title(L"Bộ gõ TSF đã sẵn sàng cho Win + Space");
-        TsfBanner().Message(L"senkey_tsf.dll đã đăng ký trong HKLM và cấp quyền đọc cho các ứng dụng Windows 11.");
-        RegisterTsfButton().Content(box_value(L"Đăng ký lại (Admin)"));
-    } else {
-        TsfBanner().Severity(InfoBarSeverity::Warning);
-        TsfBanner().Title(L"Chưa đăng ký bộ gõ TSF vào Windows");
-        TsfBanner().Message(L"Cần cấp quyền Administrator một lần để hệ thống hiển thị 'SenKey Vietnamese' khi nhấn Win + Space.");
-        RegisterTsfButton().Content(box_value(L"Đăng ký TSF (Admin)"));
-    }
-    TsfBanner().IsOpen(true);
+    TsfBanner().IsOpen(!Bridge::IsTsfRegistered());
 }
 
 void OverviewPage::RegisterTsf_Click(IInspectable const&, RoutedEventArgs const&) {
@@ -72,8 +62,9 @@ void OverviewPage::RegisterTsf_Click(IInspectable const&, RoutedEventArgs const&
     RefreshTsfStatus();
     if (!ok) {
         TsfBanner().Severity(InfoBarSeverity::Warning);
-        TsfBanner().Title(L"Đăng ký TSF chưa hoàn tất");
-        TsfBanner().Message(L"Không thể hoàn tất đăng ký TSF (người dùng đã hủy UAC hoặc thiếu quyền Administrator). Vui lòng thử lại.");
+        TsfBanner().Title(L"Đăng ký chưa hoàn tất");
+        TsfBanner().Message(L"Hãy thử lại và xác nhận yêu cầu quyền quản trị của Windows.");
+        TsfBanner().IsOpen(true);
     }
 }
 
@@ -107,9 +98,14 @@ void OverviewPage::RefreshConflicts() {
             if (i + 1 < arr.Size()) msg += L"\n";
         }
         ConflictBanner().Message(hstring(msg));
+        ConflictBanner().Severity(InfoBarSeverity::Warning);
+        ConflictBanner().Title(L"Phát hiện xung đột bộ gõ");
         ConflictBanner().IsOpen(true);
     } else {
-        ConflictBanner().IsOpen(false);
+        ConflictBanner().Message(L"");
+        ConflictBanner().Severity(InfoBarSeverity::Success);
+        ConflictBanner().Title(L"Không phát hiện xung đột bộ gõ");
+        ConflictBanner().IsOpen(true);
     }
 }
 
@@ -117,10 +113,23 @@ void OverviewPage::RawKeysBox_TextChanged(IInspectable const&, Controls::TextCha
     RunPreview();
 }
 
+void OverviewPage::LoadSample_Click(IInspectable const&, RoutedEventArgs const&) {
+    const auto input = Bridge::LoadConfigObject().GetNamedObject(L"input");
+    const auto method = input.GetNamedString(L"method", L"Telex");
+    RawKeysBox().Text(method == L"Vni" ? L"Tie61ng Vie65t" : L"Tieesng Vieejt");
+}
+
 void OverviewPage::RunPreview() {
+    if (!RawKeysBox() || !RenderedBox() || !SampleButton()) return;
     const auto cfg = Bridge::LoadConfigObject();
     const auto input = cfg.GetNamedObject(L"input");
     const std::string method = Bridge::ToUtf8(input.GetNamedString(L"method", L"Telex"));
+    SampleButton().Visibility(method == "Telex" || method == "SimpleTelex" || method == "Vni"
+        ? Visibility::Visible : Visibility::Collapsed);
+    if (method == "Custom") {
+        RenderedBox().Text(L"Hãy thử bảng phím tùy chỉnh trong ứng dụng đang dùng.");
+        return;
+    }
     int32_t methodId = 0;
     if (method == "Vni") methodId = 1;
     else if (method == "SimpleTelex") methodId = 2;

@@ -39,7 +39,7 @@ MainWindow::MainWindow() {
 
     try {
         if (auto appWin = this->AppWindow()) {
-            appWin.Resize({1020, 700});
+            appWin.Resize({900, 650});
             const auto icoPath = Bridge::ResolveAssetPathW(L"SenKeyApp.ico");
             if (icoPath.rfind(L"ms-appx://", 0) != 0) {
                 appWin.SetIcon(hstring(icoPath));
@@ -65,7 +65,6 @@ MainWindow::MainWindow() {
     if (auto items = NavView().MenuItems(); items.Size() > 0) {
         NavView().SelectedItem(items.GetAt(0));
     }
-    ContentFrame().Navigate(xaml_typename<SenKey::WinUI::OverviewPage>());
 }
 
 void MainWindow::ApplyRootTheme(const std::string& themeName) {
