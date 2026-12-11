@@ -1,0 +1,12 @@
+[package]
+name = "senkey-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Memory-safe Rust Vietnamese input engine derived from X-UniKey 1.0.4"
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "senkey-cpp-ref"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Reference C++ bindings to unmodified upstream X-UniKey 1.0.4 and UVConverter 1.1.3b for differential testing and benchmarks"
+
+[build-dependencies]
+cc.workspace = true
+
+[lints]
+workspace = true
